@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Practice Room"><meta name="theme-color" content="#e8a33d">
+<title>Guitarra Practice Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practice-room tool, a peer's checklist you follow mid-practice
+   IDEA: the Telecaster's butterscotch body with a black pickguard; matches the Chord Change Tracker
+   PICTURE: today's live block timer + the strum grid that lights up with the metronome
+   COLOUR: butterscotch #e8a33d field, black ink, white ground, green for done
+   TYPE: Archivo 800 + Inter
+   LAYOUT: one phone column, tabs on top, metronome docked at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141210);--ink:light-dark(#171411,#f3eee6);--mut:light-dark(#6b625a,#a89e92);--line:light-dark(#e7e1d9,#2d2924);--card:light-dark(#faf8f5,#1d1a17);--gold:#e8a33d;--gold2:light-dark(#b8741a,#f0b65c);--ok:light-dark(#1f7a4a,#5fd19a);--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:150px}
+h1,h2,h3,.big{font-family:Archivo,Inter,sans-serif;line-height:1.1}
+a{color:var(--gold2)}
+.top{background:var(--gold);color:#171411;padding:calc(16px + env(safe-area-inset-top,0px)) max(5vw,16px) 0}
+.top h1{margin:0;font-size:clamp(26px,6vw,38px);font-weight:800}
+.top p{margin:2px 0 10px;font-size:15px}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -4px}
+nav a{flex:none;padding:10px 14px;min-height:44px;color:#171411;text-decoration:none;font-weight:600;border-radius:12px 12px 0 0}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(4vw,14px)}
+.view{display:none;padding:18px 0}.view.on{display:block}
+h2{font-size:clamp(24px,5vw,32px);margin:0 0 6px;font-weight:800}
+h3{font-size:20px;margin:0;font-weight:800}
+.lbl{font-size:13px;color:var(--mut);margin:14px 0 6px;font-weight:600}
+.note{font-size:14px;color:var(--mut);margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:22px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Inter,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{min-height:48px;padding:10px 18px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font:600 16px Inter,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:15px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+input,select,textarea{min-height:48px;font:16px Inter,sans-serif;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.card{padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin-top:10px}
+.now{background:#171411;color:#f3eee6;border-radius:20px;padding:16px;margin-top:4px}
+.now .clock{font:800 clamp(56px,18vw,96px)/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;color:var(--gold)}
+.now h3{color:#f3eee6;font-size:22px}
+.now .note{color:#c9bfb2}
+.bar{height:8px;border-radius:4px;background:#3a342d;margin:12px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);width:0}
+.now .btn{background:var(--gold);border-color:var(--gold);color:#171411}.now .btn.ghost{background:transparent;color:#f3eee6;border-color:#6b625a}
+.blk{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.blk .tick{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;cursor:pointer;font:800 18px Archivo;color:var(--ok)}
+.blk.done .tick{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.blk.done h3{text-decoration:line-through;opacity:.6}
+.blk.cur{background:color-mix(in srgb,var(--gold) 14%,transparent);border-radius:12px;padding-inline:8px;margin-inline:-8px}
+.blk ul{margin:6px 0 0;padding-left:18px}.blk li{margin:3px 0}
+.min{font:800 18px Archivo;white-space:nowrap}
+.stop{font-size:14px;color:var(--warn);margin:10px 0 0}
+.pat{display:grid;gap:4px;margin:10px 0}
+.pat .c,.pat .s{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;text-align:center}
+.pat .c span{font:600 14px Inter;color:var(--mut)}
+.pat .s span{font:800 clamp(22px,7vw,34px)/1 Archivo;padding:12px 0;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.pat .s span.rest{color:var(--line)}
+.pat .s span.acc{color:var(--gold2)}
+.pat .s span.hit{background:var(--gold);color:#171411;border-color:var(--gold)}
+.mini{font:600 15px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.06em;white-space:pre;overflow-x:auto;display:block}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:8px;border:1px solid var(--line);margin-right:4px;white-space:nowrap}
+.tag.v{border-color:var(--ok);color:var(--ok)}.tag.s{border-color:var(--gold2);color:var(--gold2)}.tag.n{border-color:var(--warn);color:var(--warn)}
+.cs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.cs b{font:800 17px Archivo;padding:4px 10px;border-radius:8px;background:var(--ink);color:var(--bg)}
+.cs b.new{background:var(--gold);color:#171411}
+.sec{font-size:15px;margin:4px 0}.sec em{font-style:normal;color:var(--mut);display:inline-block;min-width:5.5em}
+.twelve{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.twelve div{border:2px solid var(--line);border-radius:12px;padding:14px 4px;text-align:center;font:800 clamp(20px,6vw,30px) Archivo;background:var(--card)}
+.twelve div small{display:block;font:600 12px Inter;color:var(--mut)}
+.twelve div.hit{background:var(--gold);border-color:var(--gold);color:#171411}.twelve div.hit small{color:#171411}
+pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-x:auto;font:14px/1.35 ui-monospace,Menlo,monospace;margin:8px 0}
+.chk{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.chk input{width:24px;height:24px;min-height:0;margin-top:2px;accent-color:#1f7a4a}
+.score{font:800 clamp(40px,12vw,64px)/1 Archivo}
+.log{width:100%;border-collapse:collapse;font-size:15px}
+.log td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.log td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.met{position:fixed;left:0;right:0;bottom:0;background:#171411;color:#f3eee6;padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 -1px 0 #3a342d}
+.met .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:56px auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.met button{min-height:48px;min-width:48px;border-radius:12px;border:2px solid #6b625a;background:transparent;color:#f3eee6;font:800 18px Archivo;cursor:pointer}
+.met #mPlay{background:var(--gold);border-color:var(--gold);color:#171411;font-size:22px}
+.met .bpm{font:800 30px/1 Archivo;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}.met .bpm small{font:600 12px Inter;color:#c9bfb2;display:block}
+.met .pn{font-size:14px;color:#c9bfb2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dots{display:flex;gap:5px;margin-top:4px}.dots i{width:10px;height:10px;border-radius:50%;background:#3a342d}.dots i.on{background:var(--gold)}
+ .tclk{font:800 clamp(44px,14vw,72px)/1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.pad{width:100%;min-height:min(34vh,280px);margin-top:12px;border:0;border-radius:22px;background:#171411;color:var(--gold);font:800 clamp(80px,30vw,150px)/1 Archivo,sans-serif;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pad small{display:block;font:600 16px Inter,sans-serif;opacity:.85;margin-top:6px}
+.savebox{display:none;margin-top:12px;padding:14px;border-radius:16px;background:var(--card);border:2px solid var(--gold)}.savebox.on{display:block}
+.meter{height:12px;border-radius:6px;background:var(--line);position:relative;margin:8px 0 4px;overflow:hidden}.meter i{position:absolute;inset:0 auto 0 0;background:var(--gold2);border-radius:6px}.meter.hit i{background:var(--ok)}
+.stats{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut);flex-wrap:wrap}.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.spark{width:100%;height:34px;display:block;margin-top:4px}
+.bigdots{display:flex;justify-content:center;gap:14px}.bigdots i{width:clamp(36px,12vw,56px);height:clamp(36px,12vw,56px);border-radius:50%;background:#3a342d}.bigdots i.on{background:var(--gold)}.bigdots i.on.one{background:#fff}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;display:none;z-index:9;max-width:90vw}.toast.on{display:block}
+@media(max-width:420px){.met .in{grid-template-columns:52px auto minmax(0,1fr)}.met .pn{display:none}}
+@media(prefers-reduced-motion:reduce){.pat .s span{transition:none}}
+</style></head><body>
+<header class="top"><div class="wrap" style="padding:0">
+<h1>Practice Room</h1>
+<p>Old Town Guitar 1 Rep, Jan 2027. Then the blues.</p>
+<nav id="nav">
+<a href="#today">Today</a><a href="#changes">Changes</a><a href="#metro">Metronome</a><a href="#strum">Strum</a><a href="#songs">Songs</a><a href="#blues">Blues</a><a href="#ready">Ready?</a><a href="#log">Log</a>
+</nav></div></header>
+<main class="wrap">
+
+<section class="view" id="v-today">
+<div class="now" id="now">
+  <p class="note" id="nowLbl" style="margin:0">Pick time and guitar, then Start</p>
+  <h3 id="nowT">Session</h3>
+  <div class="clock" id="clock">45:00</div>
+  <div class="bar"><i id="nowBar"></i></div>
+  <div class="row"><button class="btn" id="go">Start</button><button class="btn ghost" id="skip">Next block</button><button class="btn ghost" id="rst">Reset</button></div>
+</div>
+<p class="lbl">Time</p><div class="chips" id="tChips"></div>
+<p class="lbl">Guitar</p><div class="chips" id="gChips"></div>
+<div class="grid2">
+  <div><p class="lbl">Song</p><select id="songSel"></select></div>
+  <div><p class="lbl">Fix pair</p><select id="fixSel"></select></div>
+</div>
+<p class="lbl">Side quest</p><div class="chips"><button class="chip" id="fBtn">+5 min F barre</button></div>
+<p class="note" id="tNote"></p><p class="note" id="gNote"></p>
+<div id="blocks"></div>
+<p class="stop">Stop on sharp pain, tingling, numbness, or wrist/thumb pain.</p>
+<div class="row" style="margin-top:12px"><a class="btn ghost" href="#changes">Count changes</a><a class="btn ghost" href="#log">Log this session</a></div>
+</section>
+
+<section class="view" id="v-changes">
+<h2>One Minute Changes</h2>
+<p class="note" id="cSum">Target 40+ on the five core pairs, 30+ on the 7ths.</p>
+<p class="lbl">Pair</p><div class="chips" id="cPairs"></div>
+<p class="lbl">Guitar</p><div class="chips" id="cG"></div>
+<p class="note">How it works: tap the big button, play the pair for one minute and count clean changes in your head. It beeps at the end. Type your count and save.</p>
+<button class="pad" id="cPad" aria-label="Start or stop the one minute timer"><span id="cClock">1:00</span><small id="cHint">Tap to start</small></button>
+<div class="savebox" id="cSave"><h3 id="cSaveT">G-C</h3><p class="lbl" style="margin-top:6px">How many clean changes?</p>
+<div class="row" style="flex-wrap:nowrap"><button class="btn ghost" id="cMinus" aria-label="Minus one" style="flex:none;width:56px;font-size:24px">−</button><input id="cNum" type="number" inputmode="numeric" min="0" max="200" style="font:800 32px Archivo,sans-serif;text-align:center"><button class="btn ghost" id="cPlus" aria-label="Plus one" style="flex:none;width:56px;font-size:24px">+</button></div>
+<div class="row" style="margin-top:10px"><button class="btn" id="cSaveBtn" style="flex:1">Save</button><button class="btn ghost" id="cDiscard">Discard</button></div></div>
+<p class="note"><button class="btn ghost sm" id="cManual">Already counted? Enter a number without the timer</button></p>
+<h3 style="margin-top:22px" id="cReady">Progress</h3>
+<p class="note">Bar = best vs target. Line = every saved minute, oldest to newest.</p>
+<div id="cMeters"></div>
+<p class="lbl">Add your own pair</p>
+<div class="row" style="flex-wrap:nowrap"><select id="cc1" aria-label="First chord"></select><select id="cc2" aria-label="Second chord"></select><input id="ctg" type="number" inputmode="numeric" value="30" style="width:80px;flex:none" aria-label="Target"><button class="btn" id="cAdd">Add</button></div>
+<p class="lbl">Recent minutes</p>
+<table class="log"><tbody id="cLog"></tbody></table>
+<p class="note">Baseline Dec 5 assumed FS800. G-C was with full G.</p>
+</section>
+
+<section class="view" id="v-metro">
+<h2>Metronome</h2>
+<div class="now" style="text-align:center">
+<div class="bigdots" id="mBigDots"></div>
+<div class="clock" id="mBigBpm" style="margin-top:10px">65</div><p class="note" style="margin:0">bpm</p>
+<div class="row" style="justify-content:center;margin-top:12px"><button class="btn ghost" data-d="-5">−5</button><button class="btn ghost" data-d="-1">−1</button><button class="btn ghost" data-d="1">+1</button><button class="btn ghost" data-d="5">+5</button></div>
+<input type="range" id="mRange" min="40" max="160" value="65" aria-label="Tempo" style="margin-top:12px;accent-color:#e8a33d;border:0;min-height:44px">
+<button class="btn" id="mBigPlay" style="width:100%;min-height:64px;font-size:22px;margin-top:8px">Start</button>
+</div>
+<p class="lbl">Beats per bar</p><div class="chips" id="mMeter"><button class="chip" data-m="click4">4/4</button><button class="chip" data-m="click3">3/4 (waltz feel)</button><button class="chip" data-m="pattern">Follow my strum pattern</button></div>
+<p class="lbl">Presets</p><div class="chips" id="mPre"><button class="chip" data-b="60">60 start</button><button class="chip" data-b="65">65</button><button class="chip" data-b="70">70</button><button class="chip" data-b="80">80 Old Town goal</button></div>
+<p class="note">Tempo rule: start 60 to 70, go up 5 only after two clean loops in a row. Higher click = beat 1.</p>
+<p class="note">No sound on iPhone? Turn off the silent switch and turn the volume up. Web pages are muted when the phone is on silent.</p>
+<p class="note">The same metronome sits at the bottom of every tab.</p>
+</section>
+
+<section class="view" id="v-strum">
+<h2 id="pName">Old Faithful</h2>
+<p class="note" id="pNote"></p>
+<div class="pat" id="pGrid"></div>
+<p class="note">D down, U up, x muted chop, &gt; accent, B bass note, b alternate bass, S strum. Dash = hand still moves, no hit. Keep the pendulum.</p>
+<div class="row"><button class="btn" id="pPlay">Play with metronome</button></div>
+<p class="lbl">Order to learn them (one element at a time)</p>
+<div id="pList"></div>
+</section>
+
+<section class="view" id="v-songs">
+<h2>Songs, easiest first</h2>
+<p class="note">Chords and sections only. Gold chord = the one new thing this song adds. Tap "Practice" to make it today's song.</p>
+<div id="sList"></div>
+<p class="note">Sources checked Dec 5, 2026. Versions on UG and LaCuerda often disagree, so listen to the record before trusting a chart.</p>
+</section>
+
+<section class="view" id="v-blues">
+<h2>Blues path</h2>
+<p class="note">Long game. Each step is one new thing. The 12-bar lights up with the metronome.</p>
+<div class="chips" id="kChips"></div>
+<div class="twelve" id="twelve"></div>
+<div class="row"><button class="btn" id="bPlay">Play 12-bar shuffle</button><button class="chip" id="qcBtn" aria-pressed="false">Quick change (bar 2 = IV)</button></div>
+<div id="bSteps"></div>
+</section>
+
+<section class="view" id="v-ready">
+<h2>Am I ready?</h2>
+<p class="score" id="rScore">0 of 6</p>
+<p class="note">Check these on the FS800 only. Song runs fill in from your log. For the honest version, ask Claude "am I ready" and get quizzed.</p>
+<div id="rList"></div>
+</section>
+
+<section class="view" id="v-log">
+<h2>Log a session</h2>
+<div class="grid2">
+  <div><p class="lbl">Guitar</p><select id="lG"><option>FS800</option><option>Telecaster</option><option>Borrowed acoustic</option></select></div>
+  <div><p class="lbl">Minutes</p><input id="lM" type="number" inputmode="numeric" value="45"></div>
+  <div><p class="lbl">Song run</p><select id="lS"></select></div>
+  <div><p class="lbl">BPM</p><input id="lB" type="number" inputmode="numeric" value="65"></div>
+</div>
+<p class="lbl">Full run</p>
+<div class="chips" id="lC"><button class="chip" data-c="1" aria-pressed="true">No stops</button><button class="chip" data-c="0" aria-pressed="false">Stopped</button></div>
+<p class="lbl">What broke (one thing)</p><input id="lW" placeholder="e.g. G to C in the chorus">
+<div class="row" style="margin-top:12px"><button class="btn" id="lSave">Save</button><button class="btn ghost" id="lCopy">Copy last 7 for Claude</button></div>
+<div class="row" style="margin-top:8px"><button class="btn ghost" id="bkOut">Back up log</button><button class="btn ghost" id="bkIn">Restore backup</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+<p class="note" id="status">Loading your log…</p>
+<p class="lbl">Next fix</p><p id="nextFix" style="margin:0;font-weight:600"></p>
+<table class="log"><tbody id="lBody"></tbody></table>
+<p class="note">Chord change counts live in the <a href="#changes">Changes</a> tab.</p>
+</section>
+</main>
+
+<div class="met"><div class="in">
+<button id="mPlay" aria-label="Start metronome">▶</button>
+<div class="row" style="gap:6px;flex-wrap:nowrap"><button id="mDn" aria-label="Slower 5">−5</button><div class="bpm"><span id="mBpm">65</span><small>bpm</small></div><button id="mUp" aria-label="Faster 5">+5</button></div>
+<div><a class="pn" id="mPn" href="#metro" style="color:#c9bfb2;display:block">Old Faithful</a><div class="dots" id="mDots"></div></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const dayN=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+const fmtD=s=>{const [y,m,d]=String(s).split("-").map(Number);return y?new Date(y,m-1,d).toLocaleDateString(undefined,{month:"short",day:"numeric"}):""};
+
+const PATS=[
+{id:"click4",name:"Click 4/4",m:4,hide:1,s:["-","-","-","-","-","-","-","-"],note:"Plain click."},
+{id:"click3",name:"Click 3/4",m:3,hide:1,s:["-","-","-","-","-","-"],note:"Plain click."},
+{id:"quarters",name:"Quarter downs",m:4,s:["D","-","D","-","D","-","D","-"],note:"Start here. Hand still swings up on the &, just misses."},
+{id:"eighths",name:"Straight eighths",m:4,s:["D","U","D","U","D","U","D","U"],note:"Pendulum: down on numbers, up on every &."},
+{id:"faithful",name:"Old Faithful",m:4,s:["D","-","D","U","-","U","D","U"],note:"JustinGuitar's workhorse. Brown Eyed Girl. Miss on 1& and 3."},
+{id:"accent",name:"Backbeat accent",m:4,s:["D","U",">D","U","D","U",">D","U"],note:"Straight eighths, lean on 2 and 4. The rock en español drive."},
+{id:"chop",name:"Chop on 2 and 4",m:4,s:["D","-","x","U","-","U","x","U"],note:"Old Faithful with a muted chop where the snare hits. Ska and rock en español feel."},
+{id:"boom4",name:"Boom-chicka 4/4",m:4,s:["B","-","S","-","B","-","S","-"],note:"Bass note on 1 and 3, strum on 2 and 4. Root bass first."},
+{id:"boomalt",name:"Boom-chicka, alternating bass",m:4,s:["B","-","S","-","b","-","S","-"],note:"Same, but beat 3 takes the other bass note (G: 6th then 4th string; C: 5th then 4th; D: 4th then 5th)."},
+{id:"boom3",name:"Boom-chicka 3/4",m:3,s:["B","-","S","-","S","-"],note:"Waltz: bass, strum, strum. Count 1 2 3."},
+{id:"shuffle",name:"Blues shuffle",m:4,swing:1,s:["D","U","D","U","D","U","D","U"],note:"Swung eighths: long-short, long-short. Say 'hum-pa hum-pa'."}
+];
+const COUNT4=["1","&","2","&","3","&","4","&"],COUNT3=["1","&","2","&","3","&"];
+
+const SONGS=[
+{id:"beber",t:"Si No Me Dan de Beber Lloro",a:"El Gran Combo / parranda",ch:["Am","E"],nw:[],v:"v",src:"https://acordesweb.com/cancion/el-gran-combo/si-no-me-dan-de-beber-lloro",srcN:"AcordesWeb",key:"A minor",pat:"quarters",sec:[["Whole song","Am and E back and forth. Chorus: Am E Am E Am E Am"]],tip:"Two chords, so it is pure nonstop practice. Swap E for E7 once Module 13 starts."},
+{id:"beg",t:"Brown Eyed Girl",a:"Van Morrison",ch:["G","C","D","Em"],nw:[],v:"v",src:"https://justinguitar.com/songs/van-morrison-brown-eyed-girl-chords-tabs-guitar-lesson-bs-304",srcN:"JustinGuitar",key:"G",pat:"faithful",sec:[["Intro/verse","G C G D"],["Pre-chorus","C D G Em C D"],["Chorus","G C G D"]],tip:"This is the G-C workout. Use the 2-3-4 G."},
+{id:"blues",t:"12-bar blues in E",a:"Standard",ch:["E","A","B7"],nw:["B7"],v:"v",src:"",srcN:"Practical Music Theory p24",key:"E",pat:"shuffle",sec:[["Bars 1-4","E E E E"],["Bars 5-8","A A E E"],["Bars 9-12","B7 A E B7"]],tip:"Start with straight strums, then shuffle. Blues tab has the riff version."},
+{id:"flaca",t:"La Flaca",a:"Jarabe de Palo",ch:["Am","E","D","C"],nw:[],v:"s",src:"https://acordes.lacuerda.net/jarabe_de_palo/la_flaca",srcN:"LaCuerda",key:"A minor",pat:"chop",sec:[["Main loop","Am E D C E"],["End of phrase","Original climbs F F# G. Simplified: stay on E"]],tip:"Simplified: the F F# G walk-up is dropped. Some versions use E7 and D7. Strum is my guess; check it against the record."},
+{id:"lamento",t:"Lamento Boliviano",a:"Enanitos Verdes",ch:["Em","Bm7","Am","Am7","B7"],nw:["Bm7"],v:"s",src:"https://ukutabs.com/e/enanitos-verdes/lamento-boliviano",srcN:"UkuTabs chord chart",key:"E minor",pat:"accent",sec:[["Verse","Em Bm Am Em B7"],["Chorus","Em Bm Am7 Am Em B7 (twice)"]],tip:"Simplified: Bm is a barre, so play Bm7 open (x20202). New chord: Bm7. Uses B7 too."},
+{id:"rain",t:"Have You Ever Seen the Rain",a:"CCR",ch:["C","G","Am","F"],nw:["F"],v:"s",src:"",srcN:"JustinGuitar Songbook p186",key:"C",pat:"faithful",sec:[["Intro","Am F C G C"],["Verse","Mostly C, then G, back to C"],["Chorus","F G C (C/B) Am (Am/G) F G C"]],tip:"F is the new chord. Simplified: play Fmaj7 or mini F so the strumming never stops. Check the verse against p186."},
+{id:"muelle",t:"En el Muelle de San Blas",a:"Maná",ch:[],nw:[],v:"n",src:"https://es.ultimate-guitar.com/tab/390025",srcN:"UG",key:"Versions conflict",pat:"faithful",sec:[["Status","Sources disagree: one is Dm and Am with capo 2, another starts Em A. Not charted yet."]],tip:""},
+{id:"ligera",t:"De Música Ligera",a:"Soda Stereo",ch:[],nw:[],v:"n",src:"",srcN:"",key:"Not checked yet",pat:"accent",sec:[],tip:""},
+{id:"alegre",t:"Alegre Vengo de la Montaña",a:"Aguinaldo",ch:[],nw:[],v:"n",src:"https://tabs.ultimate-guitar.com/tab/3484700",srcN:"UG",key:"Not checked yet",pat:"boom3",sec:[],tip:""},
+{id:"montana",t:"De la Montaña Venimos",a:"Aguinaldo",ch:[],nw:[],v:"n",src:"",srcN:"",key:"Not checked yet",pat:"faithful",sec:[],tip:""},
+{id:"trulla",t:"Traigo Esta Trulla",a:"Parranda",ch:[],nw:[],v:"n",src:"",srcN:"",key:"Not checked yet",pat:"faithful",sec:[],tip:""},
+{id:"manjar",t:"El Manjar de los Dioses",a:"Band from Aguadilla, PR (tropical rock, late 90s)",ch:[],nw:[],v:"n",src:"",srcN:"",key:"Song not picked yet",pat:"faithful",sec:[["Status","No charts on UG or LaCuerda for this band. Top tracks: Maldito Temor, Algún Lugar, Sueño Astral, Vamos a Perdernos Juntos, Como Siempre. Pick one."]],tip:""}
+];
+const VT={v:["v","Verified"],s:["s","Simplified"],n:["n","Not charted"]};
+
+const PAIRS=["G-C","C-D","A-E","D-A","Am-Em","E7-B7","A7-D7","G7-C","D7-G"];
+const TARGET={"G-C":40,"C-D":40,"D-A":40,"A-E":40,"Am-Em":40,"E7-B7":30,"A7-D7":30,"G7-C":30,"D7-G":30};
+let omc=[],custom=[];
+function latestOMC(p){const e=omc.filter(x=>x.pair===p).sort((a,b)=>a.ts-b.ts);return e.length?e[e.length-1].count:null}
+
+const BLUES=[
+["12-bar in E, straight","E A B7. Quarter downs at 60, then eighths. Count the bars out loud. Songbook Stage 5 p96-114 has blues songs; Folsom Prison Blues p98."],
+["Quick change","Bar 2 goes to A, then back to E. Toggle it above."],
+["Shuffle feel","Same chords, swung eighths. Load the shuffle pattern and feel long-short."],
+["Shuffle riff (E5-E6)","Two-string riff instead of chords. Tab below. Mute other strings with your picking hand."],
+["All 7ths","E7 A7 B7 for the whole 12 bars. That dominant sound is the blues."],
+["12-bar in A","A7 D7 E7. Same shape, new key. Riff moves up a string set."],
+["Turnaround","Last two bars get a little walk back to the top. Food for Thought p90 (blues changes)."],
+["After the F barre","Blues Rhythm Guitar Module, starting p5 (12-bar variations). Barre-based, so it waits."]
+];
+const RIFF=`E chord (A-string riff)     A chord (D-string riff)
+e|-----------------|      e|-----------------|
+B|-----------------|      B|-----------------|
+G|-----------------|      G|-----------------|
+D|-----------------|      D|-2-2-4-4-2-2-4-4-|
+A|-2-2-4-4-2-2-4-4-|      A|-0-0-0-0-0-0-0-0-|
+E|-0-0-0-0-0-0-0-0-|      E|-----------------|
+B: play a B7 chord for now (the riff version is a stretch).`;
+
+const READY=[
+["chords","All open chords formed instantly and cleanly"],
+["omc","40+ One Minute Changes on G-C, C-D, D-A, A-E, Am-Em",2],
+["songs","3 songs start to finish at about 80 bpm, no stopping",1],
+["sevens","Five 7th chords (A7 B7 D7 E7 G7), 30+ on E7-B7"],
+["boom","Boom-chicka in 4/4 and 3/4"],
+["sing","Sing or hum while strumming one simple song"]
+];
+
+let db=null,sessions=[],state={ready:{},blues:{}};
+let P={time:45,guitar:"FS800",song:"beg",fix:"G-C",f:false,pat:"faithful",key:"E",qc:false,clean:1};
+try{Object.assign(P,JSON.parse(localStorage.getItem("pr_prefs")||"{}"))}catch(e){}
+const saveP=()=>{try{localStorage.setItem("pr_prefs",JSON.stringify(P))}catch(e){}};
+const toast=m=>{$("toast").textContent=m;$("toast").classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").classList.remove("on"),3500)};
+const song=id=>SONGS.find(s=>s.id===id)||SONGS[1];
+const pat=id=>PATS.find(p=>p.id===id)||PATS[2];
+
+/* tempo rule: start 65, +5 after two clean runs in a row at the same bpm */
+function songTempo(id){
+  const r=sessions.filter(x=>x.song===id&&x.bpm>0).sort((a,b)=>a.ts-b.ts);
+  if(!r.length)return{next:65,best:0,n:0};
+  const l=r[r.length-1],p=r[r.length-2],best=Math.max(0,...r.filter(x=>x.clean).map(x=>x.bpm));
+  const up=l.clean&&p&&p.clean&&p.bpm===l.bpm;
+  return{next:up?l.bpm+5:l.bpm,best,n:r.length,last:l};
+}
+
+/* ---------- Today ---------- */
+let blocks=[],cur=0,left=0,endAt=0,tick=null,wl=null,done={};
+function build(){
+  const s=song(P.song),T=songTempo(s.id),d=dayN();
+  const rot=PAIRS.filter(p=>p!==P.fix).slice(0,6);
+  const p2=rot[d%rot.length],p3=rot[(d+1)%rot.length];
+  const boomDay=d%2===1,pt=boomDay?pat(d%4===1?"boom4":"boom3"):pat(P.pat);
+  const chords=s.ch.length?s.ch.join(" "):"its chords";
+  const bpm=Math.min(T.next,80);
+  const B={
+    omc:m=>({t:"One Minute Changes",m,items:[`Fix pair first: ${P.fix}${P.fix==="G-C"?" (2-3-4 G, slide to C)":""}${latestOMC(P.fix)!=null?`. Last: ${latestOMC(P.fix)}`:""}`,`Then ${p2}${m>6?` and ${p3}`:""}`,"Only clean changes count. Count them in the Changes tab."],link:1}),
+    strum:m=>({t:boomDay?`Boom-chicka: ${pt.name}`:`Strumming: ${pt.name}`,m,items:[`Muted strings first, 60 bpm, 2 min`,`Then on ${chords}`,boomDay?"Bass note clean, strum light":"Hand never stops: pendulum"],pat:pt.id}),
+    song:m=>({t:`Song work: ${s.t}`,m,items:[`Loop the change that broke last time, slow, 2 min`,`Sections at ${bpm} bpm. +5 only after two clean loops`,`Hum the melody on one pass`]}),
+    run:m=>({t:"Full play-through, no stopping",m,items:[`${s.t} at ${bpm} bpm, start to finish`,"Missed chord: keep strumming, rejoin on the next one",P.guitar==="FS800"?"This counts toward placement":"Do this run on the FS800 when you can"]}),
+    f:m=>({t:"F side quest",m,items:["Middle, ring, pinky first","Add the barre last, then strum once","In songs: Fmaj7 or mini F"]})
+  };
+  if(P.time===15)blocks=[B.omc(5),B.run(10)];
+  else if(P.time===30)blocks=[B.omc(7),B.strum(8),B.run(15)];
+  else blocks=[B.omc(10),B.strum(10),B.song(20),B.run(8)];
+  if(P.f)blocks.push(B.f(5));
+  $("tNote").textContent=P.time===30?"Your plan only has 15 and 45 min, so 30 is a suggested split: changes 7, strumming 8, full song 15.":"";
+  $("gNote").textContent=P.guitar==="FS800"?"FS800 day: strength and calluses. B7 and F feel harder here, that's the point.":P.guitar==="Telecaster"?"Tele day: speed and clean changes. Headphones fine.":"Borrowed guitar: shorter is fine, same drills.";
+}
+function renderToday(){
+  $("tChips").innerHTML=[15,30,45].map(t=>`<button class="chip" data-t="${t}" aria-pressed="${P.time===t}">${t} min</button>`).join("");
+  $("gChips").innerHTML=["FS800","Telecaster","Borrowed acoustic"].map(g=>`<button class="chip" data-g="${g}" aria-pressed="${P.guitar===g}">${g}</button>`).join("");
+  $("fBtn").setAttribute("aria-pressed",P.f);
+  build();
+  $("blocks").innerHTML=blocks.map((b,i)=>`<div class="blk ${done[i]?"done":""} ${i===cur&&tick?"cur":""}"><button class="tick" data-i="${i}" aria-label="Mark done">${done[i]?"✓":i+1}</button><div><h3>${esc(b.t)}</h3><ul>${b.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${b.pat?`<button class="btn ghost sm" data-load="${b.pat}" style="margin-top:6px">Load pattern</button>`:""}</div><span class="min">${b.m} min</span></div>`).join("");
+  if(!tick)showNow();
+}
+function total(){return blocks.reduce((a,b)=>a+b.m,0)*60}
+const mmss=s=>`${Math.floor(s/60)}:${String(Math.max(0,s)%60).padStart(2,"0")}`;
+function showNow(){
+  const b=blocks[cur];
+  if(!tick){$("nowLbl").textContent=cur?`Paused · block ${cur+1} of ${blocks.length}`:`${blocks.length} blocks · ${total()/60} min`;$("nowT").textContent=b?b.t:"Done";$("clock").textContent=mmss(left||((b&&b.m)||0)*60);$("go").textContent=cur||left?"Resume":"Start";return}
+  $("nowLbl").textContent=`Block ${cur+1} of ${blocks.length}`;$("nowT").textContent=b.t;$("clock").textContent=mmss(left);
+  $("nowBar").style.width=(100-left/(b.m*60)*100).toFixed(1)+"%";
+}
+function beep(f,ms){try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.3,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+ms/1000);o.start();o.stop(ac.currentTime+ms/1000)}catch(e){}}
+function startBlock(){
+  const b=blocks[cur];if(!b){finish();return}
+  if(!left)left=b.m*60;endAt=Date.now()+left*1000;
+  clearInterval(tick);tick=setInterval(()=>{left=Math.round((endAt-Date.now())/1000);if(left<=0){beep(880,500);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}done[cur]=1;cur++;left=0;if(cur>=blocks.length){finish();return}left=blocks[cur].m*60;endAt=Date.now()+left*1000;renderToday();toast("Next: "+blocks[cur].t)}showNow()},500);
+  $("go").textContent="Pause";renderToday();showNow();
+}
+function pause(){clearInterval(tick);tick=null;renderToday()}
+function finish(){clearInterval(tick);tick=null;$("nowLbl").textContent="Session done";$("nowT").textContent="Nice. Log it.";$("clock").textContent="0:00";$("nowBar").style.width="100%";$("go").textContent="Start";cur=0;left=0;try{wl&&wl.release()}catch(e){}renderToday();$("nowT").textContent="Nice. Log it."}
+$("go").addEventListener("click",async()=>{initAudio();if(tick){pause();return}try{wl=await navigator.wakeLock.request("screen")}catch(e){}beep(660,120);startBlock()});
+$("skip").addEventListener("click",()=>{done[cur]=1;cur++;left=0;if(cur>=blocks.length){finish();return}if(tick)startBlock();else renderToday()});
+$("rst").addEventListener("click",()=>{clearInterval(tick);tick=null;cur=0;left=0;done={};$("nowBar").style.width="0";renderToday()});
+$("tChips").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b||tick)return;P.time=+b.dataset.t;saveP();cur=0;left=0;done={};renderToday()});
+$("gChips").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;P.guitar=b.dataset.g;saveP();$("lG").value=P.guitar;renderToday()});
+$("fBtn").addEventListener("click",()=>{if(tick)return;P.f=!P.f;saveP();renderToday()});
+$("songSel").addEventListener("change",e=>{P.song=e.target.value;saveP();renderToday();$("lS").value=P.song;fillBpm()});
+$("fixSel").addEventListener("change",e=>{P.fix=e.target.value;saveP();renderToday()});
+$("blocks").addEventListener("click",e=>{const t=e.target.closest("[data-i]");if(t){const i=+t.dataset.i;done[i]=!done[i];renderToday();return}const l=e.target.closest("[data-load]");if(l){P.pat=l.dataset.load;saveP();renderStrum();toast("Loaded "+pat(P.pat).name)}});
+
+/* ---------- Metronome ---------- */
+let ac=null,mOn=false,bpm=65,nextT=0,slot=0,bar=0,sched=null,queue=[],raf=0,hitSlot=-1,hitBar=-1;
+function initAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function slotLen(i){const p=pat(P.pat),q=60/bpm;if(p.swing)return i%2?q/3:q*2/3;return q/2}
+function click(t,f,v){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.start(t);o.stop(t+.06)}
+function schedule(){
+  const p=pat(P.pat),n=p.s.length;
+  while(nextT<ac.currentTime+.12){
+    if(slot%2===0)click(nextT,slot===0?1500:1000,slot===0?.5:.32);
+    queue.push({t:nextT,slot,bar});
+    nextT+=slotLen(slot);slot++;if(slot>=n){slot=0;bar++}
+  }
+}
+function draw(){
+  if(!mOn)return;
+  while(queue.length&&queue[0].t<=ac.currentTime){const q=queue.shift();hitSlot=q.slot;hitBar=q.bar}
+  document.querySelectorAll("#pGrid .s span").forEach((el,i)=>el.classList.toggle("hit",i===hitSlot&&pat(P.pat).s[i]!=="-"));
+  document.querySelectorAll("#mDots i,#mBigDots i").forEach(el=>{const i=+el.dataset.i;el.classList.toggle("on",i===Math.floor(hitSlot/2))});
+  if(hitBar>=0)document.querySelectorAll("#twelve div").forEach((el,i)=>el.classList.toggle("hit",i===hitBar%12));
+  raf=requestAnimationFrame(draw);
+}
+function mStart(){initAudio();if(!ac)return;mOn=true;slot=0;bar=0;queue=[];hitBar=-1;nextT=ac.currentTime+.1;schedule();sched=setInterval(schedule,25);$("mPlay").textContent="■";$("mBigPlay").textContent="Stop";$("mPlay").setAttribute("aria-label","Stop metronome");raf=requestAnimationFrame(draw)}
+function mStop(){mOn=false;clearInterval(sched);cancelAnimationFrame(raf);$("mPlay").textContent="▶";$("mBigPlay").textContent="Start";$("mPlay").setAttribute("aria-label","Start metronome");document.querySelectorAll(".hit").forEach(e=>e.classList.remove("hit"));document.querySelectorAll("#mDots i").forEach(e=>e.classList.remove("on"))}
+function setBpm(v){bpm=Math.max(40,Math.min(160,v));$("mBpm").textContent=bpm;$("mBigBpm").textContent=bpm;$("mRange").value=bpm}
+$("mPlay").addEventListener("click",()=>mOn?mStop():mStart());
+$("mDn").addEventListener("click",()=>setBpm(bpm-5));
+$("mUp").addEventListener("click",()=>setBpm(bpm+5));
+let lastPat=P.pat&&!pat(P.pat).hide?P.pat:"faithful";
+$("mBigPlay").addEventListener("click",()=>mOn?mStop():mStart());
+$("v-metro").addEventListener("click",e=>{const d=e.target.closest("[data-d]");if(d)setBpm(bpm+ +d.dataset.d);const b=e.target.closest("[data-b]");if(b)setBpm(+b.dataset.b);
+  const m=e.target.closest("[data-m]");if(m){if(!pat(P.pat).hide)lastPat=P.pat;P.pat=m.dataset.m==="pattern"?lastPat:m.dataset.m;saveP();const was=mOn;if(was)mStop();renderStrum();if(was)mStart()}});
+$("mRange").addEventListener("input",e=>setBpm(+e.target.value));
+$("pPlay").addEventListener("click",()=>{if(mOn)mStop();mStart()});
+
+/* ---------- Strum ---------- */
+function patHTML(p){const c=p.m===3?COUNT3:COUNT4;return `<div class="c" style="--n:${p.s.length}">${c.map(x=>`<span>${x}</span>`).join("")}</div><div class="s" style="--n:${p.s.length}">${p.s.map(x=>`<span class="${x==="-"?"rest":x[0]===">"?"acc":""}">${x}</span>`).join("")}</div>`}
+function renderStrum(){
+  const p=pat(P.pat);
+  $("pName").textContent=p.name;$("pNote").textContent=p.note+(p.swing?" (swing on)":"");
+  $("pGrid").innerHTML=patHTML(p);$("mPn").textContent="Metronome · "+p.name;
+  $("mDots").innerHTML=Array.from({length:p.m},(_,i)=>`<i data-i="${i}"></i>`).join("");$("mBigDots").innerHTML=Array.from({length:p.m},(_,i)=>`<i data-i="${i}" class="${i?"":"one"}"></i>`).join("");
+  document.querySelectorAll("#mMeter .chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.m==="pattern"?!p.hide:c.dataset.m===p.id));
+  $("pList").innerHTML=PATS.filter(q=>!q.hide).map((q,i)=>`<div class="card pl"><div><h3>${i+1}. ${esc(q.name)}</h3><span class="mini">${(q.m===3?COUNT3:COUNT4).map(x=>x.padEnd(3)).join("")}\n${q.s.map(x=>x.padEnd(3)).join("")}</span></div><button class="btn ${q.id===p.id?"":"ghost"} sm" data-p="${q.id}">${q.id===p.id?"Loaded":"Load"}</button></div>`).join("");
+}
+$("pList").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;P.pat=b.dataset.p;saveP();if(mOn){mStop();mStart()}renderStrum();scrollTo({top:0,behavior:"smooth"})});
+
+/* ---------- Songs ---------- */
+function renderSongs(){
+  $("sList").innerHTML=SONGS.map(s=>{const T=songTempo(s.id),vt=VT[s.v];
+    return `<div class="card"><div class="pl"><div><h3>${esc(s.t)}</h3><p class="note" style="margin:2px 0">${esc(s.a)} · Key: ${esc(s.key)}</p></div>${s.ch.length?`<button class="btn ${P.song===s.id?"":"ghost"} sm" data-s="${s.id}">${P.song===s.id?"Today's song":"Practice"}</button>`:""}</div>
+    <span class="tag ${vt[0]}">${vt[1]}</span>${s.ch.length?`<span class="tag">${esc(pat(s.pat).name)}</span>`:""}${T.n?`<span class="tag">Next ${T.next} bpm${T.best?` · best clean ${T.best}`:""}</span>`:""}
+    ${s.ch.length?`<div class="cs">${s.ch.map(c=>`<b class="${s.nw.includes(c)?"new":""}">${c}</b>`).join("")}</div>`:""}
+    ${s.sec.map(([a,b])=>`<p class="sec"><em>${esc(a)}</em> ${esc(b)}</p>`).join("")}
+    ${s.tip?`<p class="note">${esc(s.tip)}</p>`:""}
+    ${s.src?`<p class="note">Source: <a href="${s.src}" target="_blank" rel="noopener">${esc(s.srcN)}</a></p>`:s.srcN?`<p class="note">Source: ${esc(s.srcN)}</p>`:""}</div>`}).join("");
+}
+$("sList").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;P.song=b.dataset.s;P.pat=song(P.song).pat;saveP();$("songSel").value=P.song;$("lS").value=P.song;fillBpm();renderAll();toast(song(P.song).t+" is today's song")});
+
+/* ---------- Blues ---------- */
+function renderBlues(){
+  $("kChips").innerHTML=["E","A"].map(k=>`<button class="chip" data-k="${k}" aria-pressed="${P.key===k}">Key of ${k}</button>`).join("");
+  const I=P.key==="E"?"E7":"A7",IV=P.key==="E"?"A7":"D7",V=P.key==="E"?"B7":"E7";
+  const bars=[I,P.qc?IV:I,I,I,IV,IV,I,I,V,IV,I,V],rn=["I",P.qc?"IV":"I","I","I","IV","IV","I","I","V","IV","I","V"];
+  $("twelve").innerHTML=bars.map((c,i)=>`<div>${c}<small>${i+1} · ${rn[i]}</small></div>`).join("");
+  $("qcBtn").setAttribute("aria-pressed",P.qc);
+  $("bSteps").innerHTML=BLUES.map(([t,d],i)=>`<div class="chk"><input type="checkbox" data-b="${i}" ${state.blues[i]?"checked":""} aria-label="${esc(t)} done"><div><h3>${i+1}. ${esc(t)}</h3><p class="note" style="margin:2px 0">${esc(d)}</p>${i===3?`<pre>${esc(RIFF)}</pre>`:""}</div></div>`).join("");
+}
+$("kChips").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;P.key=b.dataset.k;saveP();renderBlues()});
+$("qcBtn").addEventListener("click",()=>{P.qc=!P.qc;saveP();renderBlues()});
+$("bPlay").addEventListener("click",()=>{P.pat="shuffle";saveP();renderStrum();if(mOn)mStop();mStart()});
+$("bSteps").addEventListener("change",e=>{const c=e.target.closest("[data-b]");if(!c)return;state.blues[c.dataset.b]=c.checked;saveState()});
+
+/* ---------- Ready ---------- */
+function songsReady(){const ids=new Set(sessions.filter(x=>x.clean&&x.bpm>=78&&x.guitar==="FS800").map(x=>x.song));return ids.size}
+function renderReady(){
+  const sr=songsReady(),oh=PAIRS.slice(0,5).filter(p=>omc.some(x=>x.pair===p&&x.count>=40&&x.guitar==="FS800")).length;let n=0;
+  $("rList").innerHTML=READY.map(([k,t,auto])=>{const on=auto===1?sr>=3:auto===2?oh>=5:!!state.ready[k];if(on)n++;
+    const sub=auto===1?`${sr} of 3 from your log (clean run, 78+ bpm, FS800)`:auto===2?`${oh} of 5 pairs at 40+ on the FS800, from Changes`:"";
+    return `<div class="chk"><input type="checkbox" data-r="${k}" ${on?"checked":""} ${auto?"disabled":""} aria-label="${esc(t)}"><div><h3 style="font-size:18px">${esc(t)}</h3>${sub?`<p class="note" style="margin:2px 0">${sub}</p>`:""}</div></div>`}).join("");
+  $("rScore").textContent=`${n} of 6`;
+}
+$("rList").addEventListener("change",e=>{const c=e.target.closest("[data-r]");if(!c)return;state.ready[c.dataset.r]=c.checked;saveState();renderReady()});
+
+/* ---------- Log ---------- */
+function fillBpm(){$("lB").value=Math.min(songTempo($("lS").value).next,160)}
+$("lS").addEventListener("change",fillBpm);
+$("lC").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;P.clean=+b.dataset.c;document.querySelectorAll("#lC .chip").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+function nextFix(){
+  const l=sessions.slice().sort((a,b)=>b.ts-a.ts)[0];
+  if(!l)return"Log a session and this turns into your one fix for next time.";
+  const s=song(l.song),T=songTempo(l.song);
+  if(!l.clean)return `${s.t}: stay at ${l.bpm} bpm. Loop "${l.broke||"the change that broke"}" for 2 min before the full run.`;
+  if(T.next>l.bpm)return `${s.t}: two clean runs at ${l.bpm}. Next time ${T.next} bpm.`;
+  return `${s.t}: one clean run at ${l.bpm}. Do one more clean at ${l.bpm}, then +5.`;
+}
+function renderLog(){
+  const r=sessions.slice().sort((a,b)=>b.ts-a.ts);
+  $("lBody").innerHTML=r.slice(0,30).map(x=>`<tr><td>${esc(fmtD(x.date))}<br><span class="note">${esc(x.guitar)} · ${Number(x.min)||0}m</span></td><td>${esc(song(x.song).t)}<br><span class="note">${esc(x.broke||"")}</span></td><td class="n">${Number(x.bpm)||0}<br><span class="note">${x.clean?"no stops":"stopped"}</span></td><td><button class="btn ghost sm" data-del="${esc(x.id)}" aria-label="Delete">✕</button></td></tr>`).join("")||`<tr><td class="note">Nothing logged yet.</td></tr>`;
+  $("nextFix").textContent=nextFix();
+}
+$("lSave").addEventListener("click",async()=>{
+  const id="s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const rec={id,date:today(),ts:Date.now(),guitar:$("lG").value,min:Math.max(0,Math.min(300,parseInt($("lM").value,10)||0)),song:$("lS").value,bpm:Math.max(0,Math.min(200,parseInt($("lB").value,10)||0)),clean:P.clean?1:0,broke:$("lW").value.trim().slice(0,140)};
+  sessions.push(rec);$("lW").value="";renderAll();toast("Saved");
+  if(db){try{await db.collection("sessions").doc(id).set(rec)}catch(e){toast("Couldn't save to your log. Check connection.")}}else localSave();
+});
+$("lBody").addEventListener("click",async e=>{const b=e.target.closest("[data-del]");if(!b)return;const id=b.dataset.del;sessions=sessions.filter(x=>x.id!==id);renderAll();toast("Deleted");if(db){try{await db.collection("sessions").doc(id).delete()}catch(x){}}else localSave()});
+$("lCopy").addEventListener("click",async()=>{
+  const r=sessions.slice().sort((a,b)=>b.ts-a.ts).slice(0,7).reverse();
+  const txt="Practice log:\n"+r.map(x=>`${x.date} ${x.guitar} ${x.min}m: ${song(x.song).t} @${x.bpm} ${x.clean?"no stops":"stopped"}${x.broke?`, broke: ${x.broke}`:""}`).join("\n");
+  try{await navigator.clipboard.writeText(txt);toast("Copied. Paste it in the chat.")}catch(e){toast("Copy blocked here. Claude can read the log directly.")}
+});
+
+/* ---------- Changes (One Minute Changes) ---------- */
+const CHORDS=["A","Am","A7","B7","C","D","Dm","D7","E","Em","E7","F","Fmaj7","G","G7"];
+let cPair=P.fix,cLeft=60,cTick=null,cRun=false,cWl=null,cG=P.guitar==="Telecaster"?"Telecaster":"FS800";
+const allPairs=()=>PAIRS.map(p=>[p,TARGET[p]]).concat(custom.map(c=>[c.pair,c.target]));
+function spark(vals,tgt){if(vals.length<2)return "";const mx=Math.max(tgt,...vals)*1.1,W=300,H=34,n=vals.length;
+  const pts=vals.map((v,i)=>`${(i/(n-1)*(W-6)+3).toFixed(1)},${(H-3-(v/mx)*(H-6)).toFixed(1)}`).join(" "),ty=(H-3-(tgt/mx)*(H-6)).toFixed(1);
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="${W}" y1="${ty}" y2="${ty}" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><polyline points="${pts}" fill="none" stroke="var(--gold2)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`}
+function renderOMC(){
+  $("cPairs").innerHTML=allPairs().map(([p])=>`<button class="chip" data-p="${esc(p)}" aria-pressed="${p===cPair}">${esc(p)}</button>`).join("");
+  $("cG").innerHTML=["FS800","Telecaster","Borrowed acoustic"].map(g=>`<button class="chip" data-g="${g}" aria-pressed="${g===cG}">${g}</button>`).join("");
+  const s=omc.slice().sort((a,b)=>a.ts-b.ts);let hits=0;
+  $("cMeters").innerHTML=allPairs().map(([p,t])=>{const e=s.filter(x=>x.pair===p);
+    if(!e.length)return `<div class="card"><div class="pl"><h3>${esc(p)}</h3><span class="note">target ${t}</span></div><p class="note">No minutes yet.</p></div>`;
+    const best=Math.max(...e.map(x=>x.count)),l=e[e.length-1],d=l.count-e[0].count;if(best>=t&&PAIRS.slice(0,5).includes(p))hits++;
+    return `<div class="card"><div class="pl"><h3>${esc(p)}</h3><span class="note">target ${t}</span></div><div class="meter ${best>=t?"hit":""}"><i style="width:${Math.min(100,best/t*100).toFixed(0)}%"></i></div><div class="stats"><span>Latest <b>${l.count}</b> · ${esc(l.guitar)}</span><span>Best <b>${best}</b></span><span>${e.length>1?(d>=0?"+":"")+d+" since first":"1 entry"}</span></div>${spark(e.map(x=>x.count),t)}</div>`}).join("");
+  $("cReady").textContent=`${hits} of 5 core pairs at 40+`;
+  $("cLog").innerHTML=s.slice().reverse().slice(0,30).map(x=>`<tr><td>${esc(fmtD(x.date))}</td><td>${esc(x.pair)}</td><td>${esc(x.guitar)}</td><td class="n">${x.count}</td><td><button class="btn ghost sm" data-cdel="${esc(x.id)}" aria-label="Delete">✕</button></td></tr>`).join("")||`<tr><td class="note">Nothing logged yet.</td></tr>`;
+}
+const cClockShow=()=>{$("cClock").textContent=mmss(cLeft)};
+function cOpenSave(){$("cSaveT").textContent=cPair;if($("cNum").value==="")$("cNum").value=latestOMC(cPair)??"";$("cSave").classList.add("on");$("cHint").textContent="Done. Enter your count below.";setTimeout(()=>{try{$("cNum").focus();$("cNum").select()}catch(e){}},50)}
+function cStop(done){clearInterval(cTick);cTick=null;cRun=false;try{cWl&&cWl.release();cWl=null}catch(e){}if(done){beep(880,600);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}cOpenSave()}}
+function cReset(){cStop(false);cLeft=60;$("cNum").value="";cClockShow();$("cSave").classList.remove("on");$("cHint").textContent="Tap to start"}
+async function cStartT(){initAudio();if(cRun){cStop(false);cLeft=60;cClockShow();$("cHint").textContent="Stopped. Tap to start again";return}cReset();cRun=true;$("cHint").textContent=`${cPair} · count in your head · tap to stop`;beep(660,150);try{cWl=await navigator.wakeLock.request("screen")}catch(e){}
+  const end=Date.now()+60000;cTick=setInterval(()=>{const l=Math.round((end-Date.now())/1000);if(l!==cLeft){cLeft=l;cClockShow();if(cLeft<=3&&cLeft>0)beep(520,80)}if(cLeft<=0){cLeft=0;cClockShow();cStop(true)}},100)}
+$("cPad").addEventListener("click",cStartT);
+$("cDiscard").addEventListener("click",cReset);
+$("cManual").addEventListener("click",()=>{if(cRun)return;cOpenSave()});
+const cNumV=()=>Math.max(0,Math.min(200,parseInt($("cNum").value,10)||0));
+$("cMinus").addEventListener("click",()=>{$("cNum").value=Math.max(0,cNumV()-1)});
+$("cPlus").addEventListener("click",()=>{$("cNum").value=cNumV()+1});
+$("cPairs").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b||cRun)return;cPair=b.dataset.p;renderOMC();if($("cSave").classList.contains("on"))$("cSaveT").textContent=cPair});
+$("cG").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;cG=b.dataset.g;renderOMC()});
+$("cSaveBtn").addEventListener("click",async()=>{const id="e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);if($("cNum").value===""){toast("Type your count first");return}const rec={id,date:today(),ts:Date.now(),pair:cPair,count:cNumV(),guitar:cG};
+  omc.push(rec);cReset();renderAll();toast(`Saved ${rec.pair}: ${rec.count}`);
+  if(db){try{const {id:_,...d}=rec;await db.collection("omc").doc(id).set(d)}catch(e){toast("Couldn't save. Check connection.")}}else localSave()});
+$("cLog").addEventListener("click",async e=>{const b=e.target.closest("[data-cdel]");if(!b)return;const id=b.dataset.cdel;omc=omc.filter(x=>x.id!==id);renderAll();toast("Deleted");if(db){try{await db.collection("omc").doc(id).delete()}catch(x){}}else localSave()});
+{const o=CHORDS.map(c=>`<option>${c}</option>`).join("");$("cc1").innerHTML=o;$("cc2").innerHTML=o;$("cc1").value="Dm";$("cc2").value="G"}
+$("cAdd").addEventListener("click",async()=>{const p=$("cc1").value+"-"+$("cc2").value,t=Math.max(1,Math.min(120,parseInt($("ctg").value,10)||30));
+  if($("cc1").value===$("cc2").value||allPairs().some(x=>x[0]===p)){toast("Already there");return}
+  custom.push({pair:p,target:t});cPair=p;renderOMC();toast(`Added ${p}`);if(db){try{await db.doc("config/pairs").set({custom})}catch(x){}}else localSave()});
+
+/* ---------- storage ---------- */
+function localSave(){try{localStorage.setItem("pr_local",JSON.stringify({sessions,state,omc,custom}))}catch(e){}}
+async function saveState(){if(db){try{await db.doc("state/main").set(state)}catch(e){toast("Couldn't save. Check connection.")}}else localSave()}
+
+/* ---------- routing ---------- */
+const VIEWS=["today","changes","metro","strum","songs","blues","ready","log"];
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:"today";VIEWS.forEach(x=>$("v-"+x).classList.toggle("on",x===v));document.querySelectorAll("#nav a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+v));document.querySelectorAll("#nav a[aria-current]").forEach(a=>a.setAttribute("aria-current","page"))}
+addEventListener("hashchange",()=>{route();scrollTo(0,0)});
+
+function renderAll(){renderToday();renderOMC();renderStrum();renderSongs();renderBlues();renderReady();renderLog()}
+const opts=SONGS.filter(s=>s.ch.length).map(s=>`<option value="${s.id}">${esc(s.t)}</option>`).join("");
+$("songSel").innerHTML=opts;$("lS").innerHTML=opts;$("songSel").value=P.song;$("lS").value=P.song;
+$("fixSel").innerHTML=PAIRS.map(p=>`<option>${p}</option>`).join("");$("fixSel").value=P.fix;
+$("lG").value=P.guitar==="Telecaster"?"Telecaster":P.guitar==="FS800"?"FS800":"Borrowed acoustic";$("lM").value=P.time;
+document.querySelectorAll("#lC .chip").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.c===P.clean));
+setBpm(Math.min(songTempo(P.song).next,80));route();renderAll();fillBpm();
+
+const SEED=[{"id": "base-gc", "date": "2026-12-05", "ts": 1796490000001, "pair": "G-C", "count": 13, "guitar": "FS800"}, {"id": "base-cd", "date": "2026-12-05", "ts": 1796490000002, "pair": "C-D", "count": 34, "guitar": "FS800"}, {"id": "base-da", "date": "2026-12-05", "ts": 1796490000003, "pair": "D-A", "count": 46, "guitar": "FS800"}, {"id": "base-ae", "date": "2026-12-05", "ts": 1796490000004, "pair": "A-E", "count": 40, "guitar": "FS800"}, {"id": "base-amem", "date": "2026-12-05", "ts": 1796490000005, "pair": "Am-Em", "count": 47, "guitar": "FS800"}];
+/* ---------- backup ---------- */
+$("bkOut").addEventListener("click",async()=>{
+  const name="practice-room-"+today()+".json",txt=JSON.stringify({app:"practice-room",v:1,saved:new Date().toISOString(),sessions,omc,custom,state},null,1);
+  const f=new File([txt],name,{type:"application/json"});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Practice Room backup"});return}}catch(e){if(e&&e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove();toast("Backup saved");
+});
+$("bkIn").addEventListener("click",()=>$("bkFile").click());
+$("bkFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=="practice-room")throw 0;
+    const m=(a,b)=>{const ids=new Set(a.map(x=>x.id));return a.concat((b||[]).filter(x=>x&&x.id&&!ids.has(x.id)))};
+    sessions=m(sessions,d.sessions);omc=m(omc,d.omc);
+    (d.custom||[]).forEach(c=>{if(c&&c.pair&&!custom.some(x=>x.pair===c.pair))custom.push(c)});
+    if(d.state){state.ready=Object.assign({},d.state.ready,state.ready);state.blues=Object.assign({},d.state.blues,state.blues)}
+    localSave();renderAll();fillBpm();toast("Backup restored");
+  }catch(x){toast("That file isn't a Practice Room backup")}});
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+
+(async()=>{
+  const timer=setTimeout(()=>{$("status").textContent="Can't reach your saved log yet."},10000);
+  db=null;
+  if(!db){clearTimeout(timer);try{const s=JSON.parse(localStorage.getItem("pr_local")||"{}");sessions=s.sessions||[];omc=s.omc||[];custom=s.custom||[];state=Object.assign({ready:{},blues:{}},s.state||{})}catch(e){}
+    if(!localStorage.getItem("pr_local")){omc=SEED;localSave()}
+    $("status").textContent="Saved on this phone. Tap Back up log now and then, and share it with Claude to review.";renderAll();fillBpm();return}
+  db.collection("sessions").onSnapshot(s=>{
+    sessions=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,date:String(x.date||""),ts:Number(x.ts)||0,guitar:String(x.guitar||""),min:Number(x.min)||0,song:String(x.song||""),bpm:Number(x.bpm)||0,clean:x.clean?1:0,broke:String(x.broke||"")}});
+    if(!s.metadata.fromCache){clearTimeout(timer);$("status").textContent="Synced. Claude can read this log too."}
+    renderAll();fillBpm();
+  },()=>{clearTimeout(timer);$("status").textContent="Lost connection to your log. Reopen to retry."});
+  db.collection("omc").onSnapshot(s=>{omc=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,date:String(x.date||""),ts:Number(x.ts)||0,pair:String(x.pair||""),count:Math.max(0,Math.round(Number(x.count)||0)),guitar:String(x.guitar||"")}});renderAll()},()=>{});
+  db.doc("config/pairs").onSnapshot(s=>{const c=s.exists?(s.data().custom||[]):[];custom=Array.isArray(c)?c.filter(x=>x&&typeof x.pair==="string").map(x=>({pair:x.pair.slice(0,20),target:Math.max(1,Number(x.target)||30)})):[];renderOMC()},()=>{});
+  db.doc("state/main").onSnapshot(s=>{const d=s.exists?s.data():{};state={ready:(d&&typeof d.ready==="object"&&d.ready)||{},blues:(d&&typeof d.blues==="object"&&d.blues)||{}};renderBlues();renderReady()},()=>{});
+})();
+}
+</script>
+</body></html>
