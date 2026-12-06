@@ -1,0 +1,58 @@
+{
+ "note": "Entries Claude adds from Yayo's session notes. The app merges each id once.",
+ "omc": [
+  {
+   "id": "c1206-gc",
+   "date": "2026-12-06",
+   "ts": 1796580000001,
+   "pair": "G-C",
+   "count": 26,
+   "guitar": "FS800"
+  },
+  {
+   "id": "c1206-cd",
+   "date": "2026-12-06",
+   "ts": 1796580000002,
+   "pair": "C-D",
+   "count": 34,
+   "guitar": "FS800"
+  },
+  {
+   "id": "c1206-ae",
+   "date": "2026-12-06",
+   "ts": 1796580000003,
+   "pair": "A-E",
+   "count": 49,
+   "guitar": "FS800"
+  },
+  {
+   "id": "c1206-da",
+   "date": "2026-12-06",
+   "ts": 1796580000004,
+   "pair": "D-A",
+   "count": 60,
+   "guitar": "FS800"
+  },
+  {
+   "id": "c1206-amem",
+   "date": "2026-12-06",
+   "ts": 1796580000005,
+   "pair": "Am-Em",
+   "count": 47,
+   "guitar": "FS800"
+  }
+ ],
+ "sessions": [
+  {
+   "id": "c1206-run",
+   "date": "2026-12-06",
+   "ts": 1796580600000,
+   "guitar": "FS800",
+   "min": 45,
+   "song": "beg",
+   "bpm": 65,
+   "clean": 1,
+   "broke": "G-C"
+  }
+ ]
+}

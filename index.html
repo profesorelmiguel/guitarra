@@ -841,6 +841,10 @@ $("bkFile").addEventListener("change",async e=>{const f=e.target.files[0];e.targ
     if(d.state){state.ready=Object.assign({},d.state.ready,state.ready);state.blues=Object.assign({},d.state.blues,state.blues)}
     localSave();renderAll();fillBpm();toast("Backup restored");
   }catch(x){toast("That file isn't a Practice Room backup")}});
+async function pullClaude(){try{const r=await fetch("claude-log.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const d=await r.json();const seen=new Set(JSON.parse(localStorage.getItem("pr_seen")||"[]"));let n=0;
+  const take=(arr,list)=>(arr||[]).forEach(x=>{if(x&&x.id&&!seen.has(x.id)){seen.add(x.id);if(!list.some(y=>y.id===x.id)){list.push(x);n++}}});
+  take(d.omc,omc);take(d.sessions,sessions);localStorage.setItem("pr_seen",JSON.stringify([...seen]));
+  if(n){localSave();renderAll();fillBpm();toast(n+" new entries from Claude")}}catch(e){}}
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
 (async()=>{
@@ -848,7 +852,7 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
   db=null;
   if(!db){clearTimeout(timer);try{const s=JSON.parse(localStorage.getItem("pr_local")||"{}");sessions=s.sessions||[];omc=s.omc||[];custom=s.custom||[];state=Object.assign({ready:{},blues:{}},s.state||{})}catch(e){}
     if(!localStorage.getItem("pr_local")){omc=SEED;localSave()}
-    $("status").textContent="Saved on this phone. Tap Back up log now and then, and share it with Claude to review.";renderAll();fillBpm();return}
+    $("status").textContent="Saved on this phone. Tap Back up log now and then, and share it with Claude to review.";pullClaude();renderAll();fillBpm();return}
   db.collection("sessions").onSnapshot(s=>{
     sessions=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,date:String(x.date||""),ts:Number(x.ts)||0,guitar:String(x.guitar||""),min:Number(x.min)||0,song:String(x.song||""),bpm:Number(x.bpm)||0,clean:x.clean?1:0,broke:String(x.broke||"")}});
     if(!s.metadata.fromCache){clearTimeout(timer);$("status").textContent="Synced. Claude can read this log too."}
@@ -875,6 +879,7 @@ Object.assign(D,{"LaCuerda (UG agrees)":"LaCuerda (UG coincide)","UkuTabs chord 
 const t=x=>D[x]??x;
 const N=(n,a,b)=>+n===1?a:b;
 const R=[
+[/^(\d+) new entries from Claude$/,(m,a)=>`${a} entradas nuevas de Claude`],
 [/^target (\d+)$/,(m,a)=>`meta ${a}`],
 [/^(.+) Fuente: (.+)$/,(m,a,b)=>`${a} Fuente: ${b.replace(" and LaCuerda agree"," y LaCuerda coinciden")}`],
 [/^([+-]\d+) since first$/,(m,a)=>`${a} desde el primero`],
