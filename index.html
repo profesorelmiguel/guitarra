@@ -121,6 +121,19 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
 .gchart{padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin:10px 0}
 .gchart p{margin:4px 0}.gchart p b{font-weight:600;color:var(--mut);font-size:14px;display:block}
 .gsum li{margin:6px 0}.gsum .hit{color:var(--ok);font-weight:600}
+
+.fbox{padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin:6px 0 12px}
+.fbox .chip{min-height:40px;padding:6px 12px;font-size:15px}
+.fres{font-weight:600;margin:10px 0 0}
+.st{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:8px;margin-right:4px}
+.st.ready{background:var(--ok);color:var(--bg)}.st.learn{background:var(--gold);color:#171411}.st.new{background:var(--line);color:var(--ink)}
+.need{font-size:14px;margin:6px 0 0;color:var(--gold2);font-weight:600}.need.ok{color:var(--ok)}
+details.coach{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+details.coach summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--gold2)}
+.shapes{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.shape{text-align:center;font:800 15px Archivo,sans-serif}.shape svg{display:block;width:64px;height:84px;color:var(--ink)}
+.shape.new{color:var(--gold2)}
+ol.steps{padding-left:22px;margin:8px 0}ol.steps li{margin:8px 0}
 </style></head><body>
 <header class="top"><div class="wrap" style="padding:0">
 <h1>Practice Room</h1>
@@ -201,8 +214,14 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
 </section>
 
 <section class="view" id="v-songs">
-<h2>Songs, easiest first</h2>
-<p class="note">Chords and sections only. Gold chord = the one new thing this song adds. Tap "Practice" to make it today's song.</p>
+<h2>Songs</h2>
+<div class="fbox">
+<p class="lbl" style="margin-top:0">Pick chords: which songs use them?</p><div class="chips" id="fCh"></div>
+<p class="lbl">Pick a strum: which songs use it?</p><div class="chips" id="fPat"></div>
+<p class="lbl">Repertoire</p><div class="chips" id="fSt"></div>
+<p class="fres" id="fRes"></p>
+</div>
+<p class="note">Gold chord = the one new thing a song adds. Open "Coach me" for shapes, the hard change, the strum and a step by step plan. "Practice" makes it today's song.</p>
 <div id="sList"></div>
 <p class="note">Sources checked Dec 5, 2026. Versions on UG and LaCuerda often disagree, so listen to the record before trusting a chart.</p>
 </section>
@@ -286,7 +305,7 @@ const SONGS=[
 {id:"alegre",t:"Alegre Vengo de la Montaña",a:"Aguinaldo",ch:["G","D7","G7","C"],nw:[],v:"s",src:"https://acordes.lacuerda.net/villancicos/alegre_vengo",srcN:"LaCuerda (UG agrees)",key:"G here; charts are in C",pat:"boom4",sec:[["Line 1 (Alegre vengo...)","G"],["Line 2 (de mi cabaña...)","D7 G G7. From verse 2 on: D7 C G7"],["Line 3 (y a mis amigos...)","C D7 G"],["Line 4 (de las mejores...)","D7 G G7"],["Lines 3-4 repeat","C D7 G, D7 G"]],tip:"Simplified: moved from C to G so there is no F, and you get D7-G and G7-C, two of your key 7th changes. Capo 5 with these shapes = the original key of C. Strum is my guess."},
 {id:"montana",t:"De la Montaña Venimos",a:"Aguinaldo",ch:[],nw:[],v:"n",src:"",srcN:"",key:"No chart found",pat:"faithful",sec:[["Status","Not on UG or LaCuerda. Only auto-generated Chordify charts exist, which aren't reliable. Next step: work it out by ear together, or the Taller del Cuatro Navidad songbook."]],tip:""},
 {id:"trulla",t:"Traigo Esta Trulla",a:"Parranda",ch:[],nw:[],v:"n",src:"",srcN:"",key:"No chart found",pat:"faithful",sec:[["Status","Not on UG or LaCuerda. Only auto-generated Chordify charts exist, which aren't reliable. Next step: work it out by ear together, or the Taller del Cuatro Navidad songbook."]],tip:""},
-{id:"manjar",t:"El Manjar de los Dioses",a:"Band from Aguadilla, PR (tropical rock, late 90s)",ch:[],nw:[],v:"n",src:"",srcN:"",key:"Song not picked yet",pat:"faithful",sec:[["Status","No charts on UG or LaCuerda for this band. Top tracks: Maldito Temor, Algún Lugar, Sueño Astral, Vamos a Perdernos Juntos, Como Siempre. Pick one."]],tip:""}
+{id:"manjar",t:"Manjar Místico",a:"El Manjar de los Dioses",ch:["G","Bm7","C","D","Em","Am"],nw:[],v:"s",src:"https://es.ultimate-guitar.com/tab/1560618",srcN:"UG (one unrated chart)",key:"G, no capo",pat:"accent",sec:[["Intro / fill","G Bm7 C D (3 times)"],["Verses","G Bm7 C D, one chord per line"],["Chorus (Soy manjar...)","Em G Am C"],["Between choruses","G Bm7 C D"],["Ending","G, then Bm7 C D, end on D"]],tip:"Only one chart exists and it has 0 ratings, so check it against the record. The fill chord names are broken on UG; G Bm C D is my best read from the verse and the later fills. Simplified: Bm7 instead of the Bm barre. Strum is my guess."}
 ];
 const VT={v:["v","Verified"],s:["s","Simplified"],n:["n","Not charted"]};
 
@@ -445,15 +464,82 @@ function renderStrum(){
 $("pList").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;P.pat=b.dataset.p;saveP();if(mOn){mStop();mStart()}renderStrum();scrollTo({top:0,behavior:"smooth"})});
 
 /* ---------- Songs ---------- */
+/* ---------- Songs: finder, repertoire, coaching ---------- */
+const SHAPES={G:"320003",C:"x32010",D:"xx0232",A:"x02220",E:"022100",Am:"x02210",Em:"022000",Dm:"xx0231",A7:"x02020",B7:"x21202",D7:"xx0212",E7:"020100",G7:"320001",C7:"x32310",F:"133211",Fmaj7:"xx3210",Bm7:"x20202",Am7:"x02010"};
+const FING={G:"2-3-4 G: middle, ring, pinky (slides to C)",B7:"Four fingers. Keep finger 2 planted when coming from E7",Bm7:"Open Bm stand-in: x20202, two fingers",F:"Barre. In songs use Fmaj7 or mini F",Fmaj7:"Easy F stand-in: xx3210"};
+const RIFFS={
+ manjar:{t:"Fills (lead, high on the neck)",d:"The UG chart has single-note fills around the 10th to 16th frets on the top strings. Skip them for now; strum G Bm7 C D through those bars.",src:"UG 1560618"},
+ beg:{t:"Intro riff (described, no tab)",d:"JustinGuitar: two-note shapes on the 7th and 8th frets of the thinnest strings, slide the shape up the neck, end with a small barre on the 7th fret. Learn it from the record or the JustinGuitar lesson; the chords work fine without it.",src:"JustinGuitar BS-304"},
+ muelle:{t:"Intro arpeggio (harder, up the neck)",tab:`   Em              A
+e|---------7---------------5-------|
+B|-----8-------8-------5-------5---|
+G|---9---9---9---9---6---6---6---6-|
+D|-9---------------7---------------|
+   D               G
+e|---------5---------------3-----3-|
+B|-----7-------7-------3-------3---|
+G|---7---7---7---7---4---4---4-----|
+D|-7---------------5---------------|`,d:"Optional. Strumming Em A D G open is fine for placement. Try this on the Tele first.",src:"UG tab 7545"},
+ ligera:{t:"Main riff (low strings)",tab:`E|-------------------------------------------|
+B|-------------------------------------------|
+G|-------------------------------------------|
+D|-------------------------------------2-4-2-|
+A|2-2-4-5-4-5-4-2-0---2-----------2-2-4-5----|
+E|------------------2---2-2-0-2-0------------|`,d:"Single notes, alternate picking. Play it over and over at 60 bpm, then strum Bm7 G D A under someone else playing it.",src:"UG 85053 and LaCuerda agree"},
+ blues:{t:"Shuffle riff",tab:RIFF,d:"Two strings at a time, 2 then 4 on the higher string. The Blues tab has more.",src:"JustinGuitar Blues module"},
+ flaca:{t:"Phrase-end walk-up",d:"Original climbs F, F#, G at the end of the long lines. Simplified: hold E and keep strumming. Later: slide one power-chord shape up 1st, 2nd, 3rd fret on the low E string.",src:"LaCuerda"}
+};
+let fCh=new Set(),fPat="",fSt="";
+const ALLCH=()=>{const o=["G","C","D","A","E","Am","Em","Dm","A7","B7","D7","E7","G7","C7","Am7","Bm7","F","Fmaj7"],u=new Set(SONGS.flatMap(x=>x.ch));return o.filter(c=>u.has(c)).concat([...u].filter(c=>!o.includes(c)))};
+function chordSVG(f){const W=64,H=84,x0=10,y0=18,dx=(W-20)/5,dy=(H-24)/4;let g=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="${x0}" x2="${x0+5*dx}" y1="${y0}" y2="${y0}" stroke="currentColor" stroke-width="3"/>`;
+  for(let i=1;i<=4;i++)g+=`<line x1="${x0}" x2="${x0+5*dx}" y1="${y0+i*dy}" y2="${y0+i*dy}" stroke="currentColor" stroke-opacity=".4"/>`;
+  for(let i=0;i<6;i++)g+=`<line x1="${x0+i*dx}" x2="${x0+i*dx}" y1="${y0}" y2="${y0+4*dy}" stroke="currentColor" stroke-opacity=".6"/>`;
+  [...f].forEach((c,i)=>{const x=x0+i*dx;if(c==="x")g+=`<text x="${x}" y="12" font-size="11" text-anchor="middle" fill="currentColor">×</text>`;else if(c==="0")g+=`<circle cx="${x}" cy="8" r="3.5" fill="none" stroke="currentColor"/>`;else g+=`<circle cx="${x}" cy="${y0+(+c-.5)*dy}" r="5" fill="currentColor"/>`});
+  return g+"</svg>"}
+function repStatus(id){const r=sessions.filter(x=>x.song===id&&x.bpm>0);if(!r.length)return{k:"new",l:"Not started"};const best=Math.max(0,...r.filter(x=>x.clean).map(x=>x.bpm));
+  return best>=80?{k:"ready",l:`Ready · clean at ${best}`}:{k:"learn",l:best?`Learning · best clean ${best}`:`Learning · ${r.length} run${r.length>1?"s":""}`}}
+function hardChange(s){const seen=new Map();s.sec.forEach(([,line])=>{const t=String(line).split(/[\s,().]+/).filter(c=>s.ch.includes(c));for(let i=1;i<t.length;i++)if(t[i]!==t[i-1]){const k=[t[i-1],t[i]].join("-");seen.set(k,(seen.get(k)||0)+1)}});
+  const score=k=>{const [a,b]=k.split("-"),p=PAIRS.find(x=>x===k||x===b+"-"+a);let v=0;if(s.nw.includes(a)||s.nw.includes(b))v+=3;if(/7|F/.test(a+b))v+=1;if(p){const l=latestOMC(p);v+=l==null?1:Math.max(0,(TARGET[p]-l)/TARGET[p])*4}return v};
+  const k=[...seen.keys()].sort((x,y)=>score(y)-score(x))[0];if(!k)return null;const [a,b]=k.split("-");return{k,a,b,pair:PAIRS.find(x=>x===k||x===b+"-"+a)}}
+function coach(s){const T=songTempo(s.id),bpm=Math.min(T.next,80),hc=hardChange(s),pt=pat(s.pat),R=RIFFS[s.id];
+  const shapes=`<div class="shapes">${s.ch.map(c=>SHAPES[c]?`<div class="shape ${s.nw.includes(c)?"new":""}">${chordSVG(SHAPES[c])}${esc(c)}</div>`:`<div class="shape">${esc(c)}</div>`).join("")}</div>`;
+  const tips=s.ch.filter(c=>FING[c]).map(c=>`<li><b>${esc(c)}</b>: ${esc(FING[c])}</li>`).join("");
+  const steps=[
+    s.nw.length?`New shape first: ${s.nw.join(", ")}. Form it 10 times, strum once each, eyes closed on the last 3.`:`No new shapes. You know every chord here.`,
+    hc?`Hard change: <b>${esc(hc.a)} → ${esc(hc.b)}</b>. ${hc.pair?`One minute of ${esc(hc.pair)} changes`:"Switch back and forth for one minute"} before you play the song.${latestOMC(hc.pair)!=null?` Last count: ${latestOMC(hc.pair)}.`:""}`:"",
+    `Strum: <b>${esc(pt.name)}</b>. ${esc(pt.note)} Muted strings first, then one chord, then the changes.`,
+    `Each section 4 times at ${bpm} bpm. Tempo +5 only after two clean loops.`,
+    `Whole song once, no stopping. Missed chord: keep the hand moving and land the next one.`,
+    `Last pass: hum the melody while you strum.`].filter(Boolean);
+  return `<details class="coach"><summary>Coach me</summary>${shapes}${tips?`<ul>${tips}</ul>`:""}<ol class="steps">${steps.map(x=>`<li>${x}</li>`).join("")}</ol>
+  <div class="pat">${patHTML(pt)}</div><div class="row" style="margin-top:8px"><button class="btn ghost sm" data-ld="${s.id}">Load strum + ${bpm} bpm in metronome</button></div>
+  ${R?`<p class="lbl">${esc(R.t)}</p>${R.tab?`<pre>${esc(R.tab)}</pre>`:""}<p class="note">${esc(R.d)} Source: ${esc(R.src)}.</p>`:`<p class="note">No signature riff. The chords and the strum carry this one.</p>`}</details>`}
 function renderSongs(){
-  $("sList").innerHTML=SONGS.map(s=>{const T=songTempo(s.id),vt=VT[s.v];
+  $("fCh").innerHTML=ALLCH().map(c=>`<button class="chip" data-fc="${esc(c)}" aria-pressed="${fCh.has(c)}">${esc(c)}</button>`).join("");
+  const usedP=[...new Set(SONGS.filter(x=>x.ch.length).map(x=>x.pat))];
+  $("fPat").innerHTML=usedP.map(id=>`<button class="chip" data-fp="${id}" aria-pressed="${fPat===id}">${esc(pat(id).name)}</button>`).join("");
+  $("fSt").innerHTML=[["","All"],["ready","Ready"],["learn","Learning"],["new","Not started"]].map(([k,l])=>`<button class="chip" data-fs="${k}" aria-pressed="${fSt===k}">${l}</button>`).join("");
+  let list=SONGS.map(x=>({s:x,miss:x.ch.filter(c=>!fCh.has(c)),hit:x.ch.filter(c=>fCh.has(c)).length,st:repStatus(x.id)}));
+  if(fCh.size)list=list.filter(o=>o.hit).sort((a,b)=>a.miss.length-b.miss.length||b.hit-a.hit);
+  if(fPat)list=list.filter(o=>o.s.pat===fPat);
+  if(fSt)list=list.filter(o=>o.s.ch.length&&o.st.k===fSt);
+  const playable=list.filter(o=>fCh.size&&o.s.ch.length&&!o.miss.length).length,rd=SONGS.filter(x=>repStatus(x.id).k==="ready").length;
+  $("fRes").textContent=(fCh.size||fPat||fSt)?`${list.length} song${list.length===1?"":"s"}${fCh.size?`, ${playable} with only your picked chords`:""}.`:`Repertoire: ${rd} of 3 songs ready for placement (clean at 80).`;
+  $("sList").innerHTML=list.map(({s,miss,st})=>{const T=songTempo(s.id),vt=VT[s.v];
     return `<div class="card"><div class="pl"><div><h3>${esc(s.t)}</h3><p class="note" style="margin:2px 0">${esc(s.a)} · Key: ${esc(s.key)}</p></div>${s.ch.length?`<button class="btn ${P.song===s.id?"":"ghost"} sm" data-s="${s.id}">${P.song===s.id?"Today's song":"Practice"}</button>`:""}</div>
-    <span class="tag ${vt[0]}">${vt[1]}</span>${s.ch.length?`<span class="tag">${esc(pat(s.pat).name)}</span>`:""}${T.n?`<span class="tag">Next ${T.next} bpm${T.best?` · best clean ${T.best}`:""}</span>`:""}
+    ${s.ch.length?`<span class="st ${st.k}">${esc(st.l)}</span>`:""}<span class="tag ${vt[0]}">${vt[1]}</span>${s.ch.length?`<span class="tag">${esc(pat(s.pat).name)}</span>`:""}${T.n?`<span class="tag">Next ${T.next} bpm</span>`:""}
     ${s.ch.length?`<div class="cs">${s.ch.map(c=>`<b class="${s.nw.includes(c)?"new":""}">${c}</b>`).join("")}</div>`:""}
+    ${fCh.size&&s.ch.length?`<p class="need ${miss.length?"":"ok"}">${miss.length?"Also needs: "+esc(miss.join(" ")):"✓ Only your picked chords"}</p>`:""}
     ${s.sec.map(([a,b])=>`<p class="sec"><em>${esc(a)}</em> ${esc(b)}</p>`).join("")}
     ${s.tip?`<p class="note">${esc(s.tip)}</p>`:""}
-    ${s.src?`<p class="note">Source: <a href="${s.src}" target="_blank" rel="noopener">${esc(s.srcN)}</a></p>`:s.srcN?`<p class="note">Source: ${esc(s.srcN)}</p>`:""}</div>`}).join("");
+    ${s.ch.length?coach(s):""}
+    ${s.src?`<p class="note">Source: <a href="${s.src}" target="_blank" rel="noopener">${esc(s.srcN)}</a></p>`:s.srcN?`<p class="note">Source: ${esc(s.srcN)}</p>`:""}</div>`}).join("")||`<p class="note">No songs match. Try fewer filters.</p>`;
 }
+$("v-songs").addEventListener("click",e=>{const c=e.target.closest("[data-fc]"),f=e.target.closest("[data-fp]"),t=e.target.closest("[data-fs]"),l=e.target.closest("[data-ld]");
+  if(c){const k=c.dataset.fc;fCh.has(k)?fCh.delete(k):fCh.add(k);renderSongs()}
+  else if(f){fPat=fPat===f.dataset.fp?"":f.dataset.fp;renderSongs()}
+  else if(t){fSt=t.dataset.fs;renderSongs()}
+  else if(l){const so=song(l.dataset.ld);P.pat=so.pat;saveP();setBpm(Math.min(songTempo(so.id).next,80));renderStrum();toast(`Loaded ${pat(so.pat).name} at ${bpm} bpm. Tap ▶ below.`)}});
 $("sList").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;P.song=b.dataset.s;P.pat=song(P.song).pat;saveP();$("songSel").value=P.song;$("lS").value=P.song;fillBpm();renderAll();toast(song(P.song).t+" is today's song")});
 
 /* ---------- Blues ---------- */
