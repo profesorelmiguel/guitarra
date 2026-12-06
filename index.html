@@ -662,7 +662,8 @@ $("cAdd").addEventListener("click",async()=>{const p=$("cc1").value+"-"+$("cc2")
 
 /* ---------- storage ---------- */
 function localSave(){try{localStorage.setItem("pr_local",JSON.stringify({sessions,state,omc,custom}))}catch(e){}}
-async function saveState(){if(db){try{await db.doc("state/main").set(state)}catch(e){toast("Couldn't save. Check connection.")}}else localSave()}
+let stW=0;
+async function saveState(){stW=Date.now();if(db){try{await db.doc("state/main").set(state)}catch(e){toast("Couldn't save. Check connection.")}}else localSave()}
 
 /* ---------- Guided session ---------- */
 const CORE=["G-C","C-D","D-A","A-E","Am-Em"],SEVENS=["E7-B7","A7-D7","G7-C","D7-G"];
@@ -830,7 +831,7 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
   },()=>{clearTimeout(timer);$("status").textContent="Lost connection to your log. Reopen to retry."});
   db.collection("omc").onSnapshot(s=>{omc=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,date:String(x.date||""),ts:Number(x.ts)||0,pair:String(x.pair||""),count:Math.max(0,Math.round(Number(x.count)||0)),guitar:String(x.guitar||"")}});renderAll()},()=>{});
   db.doc("config/pairs").onSnapshot(s=>{const c=s.exists?(s.data().custom||[]):[];custom=Array.isArray(c)?c.filter(x=>x&&typeof x.pair==="string").map(x=>({pair:x.pair.slice(0,20),target:Math.max(1,Number(x.target)||30)})):[];renderOMC()},()=>{});
-  db.doc("state/main").onSnapshot(s=>{const d=s.exists?s.data():{};state={ready:(d&&typeof d.ready==="object"&&d.ready)||{},blues:(d&&typeof d.blues==="object"&&d.blues)||{},sevens:(d&&typeof d.sevens==="object"&&d.sevens)||{}};renderBlues();renderSevens();renderReady()},()=>{});
+  db.doc("state/main").onSnapshot(s=>{if(Date.now()-stW<3000)return;const d=s.exists?s.data():{};state={ready:(d&&typeof d.ready==="object"&&d.ready)||{},blues:(d&&typeof d.blues==="object"&&d.blues)||{},sevens:(d&&typeof d.sevens==="object"&&d.sevens)||{}};renderBlues();renderSevens();renderReady()},()=>{});
 })();
 }
 </script>
