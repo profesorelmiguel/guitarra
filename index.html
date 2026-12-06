@@ -134,12 +134,17 @@ details.coach summary{cursor:pointer;font-weight:700;min-height:44px;display:fle
 .shape{text-align:center;font:800 15px Archivo,sans-serif}.shape svg{display:block;width:64px;height:84px;color:var(--ink)}
 .shape.new{color:var(--gold2)}
 ol.steps{padding-left:22px;margin:8px 0}ol.steps li{margin:8px 0}
+
+.s7{width:calc(33.3% - 7px);min-width:92px;border:2px solid var(--line);border-radius:14px;background:var(--card);padding:8px 4px;cursor:pointer;color:var(--ink);font:800 18px Archivo,sans-serif;text-align:center}
+.s7 svg{width:70px;height:92px;display:block;margin:0 auto}
+.s7[aria-pressed=true]{border-color:var(--ok)}.s7 small{display:block;font:600 12px Inter;color:var(--mut)}.s7[aria-pressed=true] small{color:var(--ok)}
+.p7{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
 </style></head><body>
 <header class="top"><div class="wrap" style="padding:0">
 <h1>Practice Room</h1>
 <p>Old Town Guitar 1 Rep, Jan 2027. Then the blues.</p>
 <nav id="nav">
-<a href="#today">Today</a><a href="#changes">Changes</a><a href="#metro">Metronome</a><a href="#strum">Strum</a><a href="#songs">Songs</a><a href="#blues">Blues</a><a href="#ready">Ready?</a><a href="#log">Log</a>
+<a href="#today">Today</a><a href="#changes">Changes</a><a href="#sevens">7ths</a><a href="#metro">Metronome</a><a href="#strum">Strum</a><a href="#songs">Songs</a><a href="#blues">Blues</a><a href="#ready">Ready?</a><a href="#log">Log</a>
 </nav></div></header>
 <main class="wrap">
 
@@ -226,6 +231,23 @@ ol.steps{padding-left:22px;margin:8px 0}ol.steps li{margin:8px 0}
 <p class="note">Sources checked Dec 5, 2026. Versions on UG and LaCuerda often disagree, so listen to the record before trusting a chart.</p>
 </section>
 
+<section class="view" id="v-sevens">
+<h2>7th chords</h2>
+<p class="note">JustinGuitar Grade 2, Module 13. Placement check: all five clean, and 30+ changes on E7-B7. Tap a chord when you can form it cleanly without looking.</p>
+<p class="fres" id="svSum"></p>
+<div class="shapes" id="svShapes" style="gap:10px"></div>
+<div id="svTips"></div>
+<h2 style="margin-top:22px">Key changes</h2>
+<p class="note">One minute each, only clean changes count. Target 30.</p>
+<div id="svPairs"></div>
+<h2 style="margin-top:22px">I-IV-V play-along</h2>
+<p class="note">The bar lights up with the metronome. Strum quarter downs at 60 first, then your song strum.</p>
+<div class="chips" id="svProg"></div>
+<div class="twelve" id="svBars"></div>
+<div class="row"><button class="btn" id="svPlay">Play along</button><button class="btn ghost" id="svStrum">Use my strum</button></div>
+<h2 style="margin-top:22px">Songs with 7ths</h2>
+<div id="svSongs"></div>
+</section>
 <section class="view" id="v-blues">
 <h2>Blues path</h2>
 <p class="note">Long game. Each step is one new thing. The 12-bar lights up with the metronome.</p>
@@ -342,7 +364,7 @@ const READY=[
 ["sing","Sing or hum while strumming one simple song"]
 ];
 
-let db=null,sessions=[],state={ready:{},blues:{}};
+let db=null,sessions=[],state={ready:{},blues:{},sevens:{}};let pOn=false;
 let P={time:45,guitar:"FS800",song:"beg",fix:"G-C",f:false,pat:"faithful",key:"E",qc:false,clean:1};
 try{Object.assign(P,JSON.parse(localStorage.getItem("pr_prefs")||"{}"))}catch(e){}
 const saveP=()=>{try{localStorage.setItem("pr_prefs",JSON.stringify(P))}catch(e){}};
@@ -435,11 +457,11 @@ function draw(){
   while(queue.length&&queue[0].t<=ac.currentTime){const q=queue.shift();hitSlot=q.slot;hitBar=q.bar}
   ["#pGrid .s span","#gGrid .s span"].forEach(q=>document.querySelectorAll(q).forEach((el,i)=>el.classList.toggle("hit",i===hitSlot&&pat(P.pat).s[i]!=="-")));
   document.querySelectorAll("#mDots i,#mBigDots i").forEach(el=>{const i=+el.dataset.i;el.classList.toggle("on",i===Math.floor(hitSlot/2))});
-  if(hitBar>=0)document.querySelectorAll("#twelve div").forEach((el,i)=>el.classList.toggle("hit",i===hitBar%12));
+  if(hitBar>=0)document.querySelectorAll("#twelve div").forEach((el,i)=>el.classList.toggle("hit",!pOn&&i===hitBar%12));if(hitBar>=0)document.querySelectorAll("#svBars div").forEach((el,i)=>el.classList.toggle("hit",pOn&&i===hitBar%8));
   raf=requestAnimationFrame(draw);
 }
 function mStart(){initAudio();if(!ac)return;mOn=true;slot=0;bar=0;queue=[];hitBar=-1;nextT=ac.currentTime+.1;schedule();sched=setInterval(schedule,25);$("mPlay").textContent="■";$("mBigPlay").textContent="Stop";$("mPlay").setAttribute("aria-label","Stop metronome");raf=requestAnimationFrame(draw)}
-function mStop(){mOn=false;clearInterval(sched);cancelAnimationFrame(raf);$("mPlay").textContent="▶";$("mBigPlay").textContent="Start";$("mPlay").setAttribute("aria-label","Start metronome");document.querySelectorAll(".hit").forEach(e=>e.classList.remove("hit"));document.querySelectorAll("#mDots i").forEach(e=>e.classList.remove("on"))}
+function mStop(){mOn=false;pOn=false;clearInterval(sched);cancelAnimationFrame(raf);$("mPlay").textContent="▶";$("mBigPlay").textContent="Start";$("mPlay").setAttribute("aria-label","Start metronome");document.querySelectorAll(".hit").forEach(e=>e.classList.remove("hit"));document.querySelectorAll("#mDots i").forEach(e=>e.classList.remove("on"))}
 function setBpm(v){bpm=Math.max(40,Math.min(160,v));$("mBpm").textContent=bpm;$("mBigBpm").textContent=bpm;$("mRange").value=bpm}
 $("mPlay").addEventListener("click",()=>mOn?mStop():mStart());
 $("mDn").addEventListener("click",()=>setBpm(bpm-5));
@@ -736,12 +758,39 @@ $("gBody").addEventListener("click",async e=>{const b=e.target.closest("[data-a]
   else if(a==="cx")gClose();
 });
 
+/* ---------- 7ths ---------- */
+const SEV=[["E7","020100","Fingers 2 (A string, fret 2) and 1 (G string, fret 1). Two fingers, easiest one."],["A7","x02020","Fingers 2 on D and 3 on B, both fret 2. Leave the G string open: that's the 7th."],["D7","xx0212","Fingers 2 (G, fret 2), 1 (B, fret 1), 3 (high e, fret 2). A little triangle, flipped D."],["G7","320001","Fingers 3 (low E, fret 3), 2 (A, fret 2), 1 (high e, fret 1). Like a backwards G."],["B7","x21202","Four fingers: 2 on A, 1 on D, 3 on G, 4 on high e. Harder on the FS800, that's normal."]];
+const P7=[["E7-B7","Keep finger 2 planted on the A string, fret 2. It's in both chords: pivot around it."],["A7-D7","Both use finger 2 on fret 2. Lift and land the other fingers together."],["G7-C","Fingers 3 and 2 each slide over one string (low E to A, A to D). Finger 1 hops from high e to B."],["D7-G","Land the bass finger on the low E first, then the rest. Strum from the right string."]];
+const PROGS=[["A","A","D","E7"],["D","D","G","A7"],["G","G","C","D7"],["E","E","A","B7"]];
+let p7=+(P.p7||0);
+function renderSevens(){
+  if(!$("svShapes"))return;const sv=state.sevens||{};
+  $("svShapes").innerHTML=SEV.map(([c,f])=>`<button class="s7" data-svc="${c}" aria-pressed="${!!sv[c]}">${chordSVG(f)}${c}<small>${sv[c]?"✓ clean":"tap when clean"}</small></button>`).join("");
+  $("svTips").innerHTML=`<ul>${SEV.map(([c,f,t])=>`<li><b>${c}</b> <span class="mini" style="display:inline">${f}</span>: ${esc(t)}</li>`).join("")}</ul>`;
+  const n=SEV.filter(([c])=>sv[c]).length,eb=omc.filter(x=>x.pair==="E7-B7"),ebBest=eb.length?Math.max(...eb.map(x=>x.count)):null;
+  $("svSum").textContent=`${n} of 5 shapes clean · E7-B7 best ${ebBest??"none yet"} of 30${n===5&&ebBest>=30?" · Placement check passed ✓":""}`;
+  $("svPairs").innerHTML=P7.map(([p,t])=>{const e=omc.filter(x=>x.pair===p).sort((a,b)=>a.ts-b.ts),l=e.length?e[e.length-1].count:null,b=e.length?Math.max(...e.map(x=>x.count)):0;
+    return `<div class="card"><div class="p7"><h3 style="margin:0">${p}</h3><button class="btn sm" data-svp="${p}">1-min timer</button></div><div class="meter ${b>=30?"hit":""}"><i style="width:${Math.min(100,b/30*100).toFixed(0)}%"></i></div><p class="note">${l==null?"No count yet":`Latest ${l} · best ${b}`} · ${esc(t)}</p></div>`}).join("");
+  $("svProg").innerHTML=PROGS.map((q,i)=>`<button class="chip" data-svg="${i}" aria-pressed="${p7===i}">${q[0]}-${q[2]}-${q[3]}</button>`).join("");
+  const q=PROGS[p7],bars=[q[0],q[0],q[2],q[2],q[3],q[3],q[0],q[0]],rn=["I","I","IV","IV","V7","V7","I","I"];
+  $("svBars").innerHTML=bars.map((c,i)=>`<div>${c}<small>${i+1} · ${rn[i]}</small></div>`).join("");
+  $("svPlay").textContent=mOn&&pOn?"Stop":"Play along";
+  const ss=SONGS.filter(x=>x.ch.some(c=>/7$/.test(c)&&c!=="Am7"&&c!=="Bm7"));
+  $("svSongs").innerHTML=ss.map(x=>`<div class="card"><div class="pl"><h3>${esc(x.t)}</h3><a class="btn ghost sm" href="#songs">Songs</a></div><div class="cs">${x.ch.map(c=>`<b class="${/7$/.test(c)?"new":""}">${c}</b>`).join("")}</div></div>`).join("")+`<p class="note">Also: Si No Me Dan de Beber works with E7 in place of E.</p>`;
+}
+$("v-sevens").addEventListener("click",e=>{const c=e.target.closest("[data-svc]"),pp=e.target.closest("[data-svp]"),g=e.target.closest("[data-svg]");
+  if(c){state.sevens=state.sevens||{};const k=c.dataset.svc;state.sevens[k]=!state.sevens[k];renderSevens();saveState()}
+  else if(pp){cPair=pp.dataset.svp;renderOMC();location.hash="changes"}
+  else if(g){p7=+g.dataset.svg;P.p7=p7;saveP();renderSevens()}});
+$("svPlay").addEventListener("click",()=>{if(mOn&&pOn){mStop();pOn=false;renderSevens();return}if(mOn)mStop();if(pat(P.pat).hide||pat(P.pat).m!==4){P.pat="quarters";renderStrum()}pOn=true;if(bpm>70)setBpm(60);mStart();renderSevens()});
+$("svStrum").addEventListener("click",()=>{P.pat=pat(song(P.song).pat).m===4?song(P.song).pat:"faithful";saveP();renderStrum();toast("Loaded "+pat(P.pat).name);if(mOn&&pOn){mStop();mStart()}});
+
 /* ---------- routing ---------- */
-const VIEWS=["today","changes","metro","strum","songs","blues","ready","log"];
+const VIEWS=["today","changes","sevens","metro","strum","songs","blues","ready","log"];
 function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:"today";VIEWS.forEach(x=>$("v-"+x).classList.toggle("on",x===v));document.querySelectorAll("#nav a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+v));document.querySelectorAll("#nav a[aria-current]").forEach(a=>a.setAttribute("aria-current","page"))}
 addEventListener("hashchange",()=>{route();scrollTo(0,0)});
 
-function renderAll(){renderToday();renderOMC();renderStrum();renderSongs();renderBlues();renderReady();renderLog()}
+function renderAll(){renderSevens();renderToday();renderOMC();renderStrum();renderSongs();renderBlues();renderReady();renderLog()}
 const opts=SONGS.filter(s=>s.ch.length).map(s=>`<option value="${s.id}">${esc(s.t)}</option>`).join("");
 $("songSel").innerHTML=opts;$("lS").innerHTML=opts;$("songSel").value=P.song;$("lS").value=P.song;
 $("fixSel").innerHTML=PAIRS.map(p=>`<option>${p}</option>`).join("");$("fixSel").value=P.fix;
@@ -781,7 +830,7 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
   },()=>{clearTimeout(timer);$("status").textContent="Lost connection to your log. Reopen to retry."});
   db.collection("omc").onSnapshot(s=>{omc=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,date:String(x.date||""),ts:Number(x.ts)||0,pair:String(x.pair||""),count:Math.max(0,Math.round(Number(x.count)||0)),guitar:String(x.guitar||"")}});renderAll()},()=>{});
   db.doc("config/pairs").onSnapshot(s=>{const c=s.exists?(s.data().custom||[]):[];custom=Array.isArray(c)?c.filter(x=>x&&typeof x.pair==="string").map(x=>({pair:x.pair.slice(0,20),target:Math.max(1,Number(x.target)||30)})):[];renderOMC()},()=>{});
-  db.doc("state/main").onSnapshot(s=>{const d=s.exists?s.data():{};state={ready:(d&&typeof d.ready==="object"&&d.ready)||{},blues:(d&&typeof d.blues==="object"&&d.blues)||{}};renderBlues();renderReady()},()=>{});
+  db.doc("state/main").onSnapshot(s=>{const d=s.exists?s.data():{};state={ready:(d&&typeof d.ready==="object"&&d.ready)||{},blues:(d&&typeof d.blues==="object"&&d.blues)||{},sevens:(d&&typeof d.sevens==="object"&&d.sevens)||{}};renderBlues();renderSevens();renderReady()},()=>{});
 })();
 }
 </script>
