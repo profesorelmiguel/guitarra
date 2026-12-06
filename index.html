@@ -99,6 +99,28 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;display:none;z-index:9;max-width:90vw}.toast.on{display:block}
 @media(max-width:420px){.met .in{grid-template-columns:52px auto minmax(0,1fr)}.met .pn{display:none}}
 @media(prefers-reduced-motion:reduce){.pat .s span{transition:none}}
+
+.gstart{background:var(--gold);color:#171411;border-radius:20px;padding:16px;margin:4px 0 14px}
+.gstart h2{margin:0 0 4px;font-size:24px}.gstart p{margin:0 0 12px;font-size:15px}
+.gstart .btn{width:100%;background:#171411;border-color:#171411;color:var(--gold);font-size:19px;min-height:56px}
+.gstart .lnk{background:none;border:0;color:#171411;text-decoration:underline;font:600 14px Inter,sans-serif;margin-top:8px;cursor:pointer;padding:6px 0}
+.g{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.g.on{display:block}
+.gin{max-width:720px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) max(4vw,14px) calc(28px + env(safe-area-inset-bottom,0px))}
+.ghd{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600;color:var(--mut);font-size:14px}
+.gx{min-width:48px;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.gbar{height:6px;border-radius:3px;background:var(--line);margin:8px 0 12px;overflow:hidden}.gbar i{display:block;height:100%;background:var(--gold);width:0}
+.g h2{font-size:clamp(28px,8vw,40px);margin:4px 0 6px}
+.g ul{margin:8px 0;padding-left:20px}.g li{margin:4px 0}
+.gclk{font:800 clamp(64px,22vw,110px)/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;color:var(--gold2);text-align:center;margin:10px 0}
+.gmet{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0;padding:10px;border-radius:16px;background:#171411;color:#f3eee6}
+.gmet button{min-width:52px;min-height:48px;border-radius:12px;border:2px solid #6b625a;background:transparent;color:#f3eee6;font:700 18px Inter,sans-serif;cursor:pointer}
+.gmet .play{background:var(--gold);border-color:var(--gold);color:#171411;min-width:64px}
+.gmet b{font:800 32px Archivo,sans-serif;min-width:64px;text-align:center}.gmet small{display:block;font:600 11px Inter;color:#c9bfb2;text-align:center}
+.gdone{width:100%;min-height:60px;font-size:19px;margin-top:14px}
+.gchart{padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin:10px 0}
+.gchart p{margin:4px 0}.gchart p b{font-weight:600;color:var(--mut);font-size:14px;display:block}
+.gsum li{margin:6px 0}.gsum .hit{color:var(--ok);font-weight:600}
 </style></head><body>
 <header class="top"><div class="wrap" style="padding:0">
 <h1>Practice Room</h1>
@@ -109,6 +131,8 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
 <main class="wrap">
 
 <section class="view" id="v-today">
+<div class="gstart"><h2>Guided session</h2><p id="gInfo"></p><button class="btn" id="gGo">Start</button><button class="lnk" id="gNew" hidden>Start over instead</button></div>
+<p class="lbl" style="margin-top:0">Or run the blocks yourself</p>
 <div class="now" id="now">
   <p class="note" id="nowLbl" style="margin:0">Pick time and guitar, then Start</p>
   <h3 id="nowT">Session</h3>
@@ -225,6 +249,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
 <div><a class="pn" id="mPn" href="#metro" style="color:#c9bfb2;display:block">Old Faithful</a><div class="dots" id="mDots"></div></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<div class="g" id="g" role="dialog" aria-modal="true" aria-labelledby="gT"><div class="gin"><div class="ghd"><span id="gStep"></span><button class="gx" id="gX" aria-label="Pause and close">✕</button></div><div class="gbar"><i id="gBar"></i></div><h2 id="gT"></h2><div id="gBody"></div></div></div>
 
 <script>
 {
@@ -344,7 +369,7 @@ function renderToday(){
   $("fBtn").setAttribute("aria-pressed",P.f);
   build();
   $("blocks").innerHTML=blocks.map((b,i)=>`<div class="blk ${done[i]?"done":""} ${i===cur&&tick?"cur":""}"><button class="tick" data-i="${i}" aria-label="Mark done">${done[i]?"✓":i+1}</button><div><h3>${esc(b.t)}</h3><ul>${b.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${b.pat?`<button class="btn ghost sm" data-load="${b.pat}" style="margin-top:6px">Load pattern</button>`:""}</div><span class="min">${b.m} min</span></div>`).join("");
-  if(!tick)showNow();
+  if(!tick)showNow();gToday()
 }
 function total(){return blocks.reduce((a,b)=>a+b.m,0)*60}
 const mmss=s=>`${Math.floor(s/60)}:${String(Math.max(0,s)%60).padStart(2,"0")}`;
@@ -389,7 +414,7 @@ function schedule(){
 function draw(){
   if(!mOn)return;
   while(queue.length&&queue[0].t<=ac.currentTime){const q=queue.shift();hitSlot=q.slot;hitBar=q.bar}
-  document.querySelectorAll("#pGrid .s span").forEach((el,i)=>el.classList.toggle("hit",i===hitSlot&&pat(P.pat).s[i]!=="-"));
+  ["#pGrid .s span","#gGrid .s span"].forEach(q=>document.querySelectorAll(q).forEach((el,i)=>el.classList.toggle("hit",i===hitSlot&&pat(P.pat).s[i]!=="-")));
   document.querySelectorAll("#mDots i,#mBigDots i").forEach(el=>{const i=+el.dataset.i;el.classList.toggle("on",i===Math.floor(hitSlot/2))});
   if(hitBar>=0)document.querySelectorAll("#twelve div").forEach((el,i)=>el.classList.toggle("hit",i===hitBar%12));
   raf=requestAnimationFrame(draw);
@@ -530,6 +555,100 @@ $("cAdd").addEventListener("click",async()=>{const p=$("cc1").value+"-"+$("cc2")
 /* ---------- storage ---------- */
 function localSave(){try{localStorage.setItem("pr_local",JSON.stringify({sessions,state,omc,custom}))}catch(e){}}
 async function saveState(){if(db){try{await db.doc("state/main").set(state)}catch(e){toast("Couldn't save. Check connection.")}}else localSave()}
+
+/* ---------- Guided session ---------- */
+const CORE=["G-C","C-D","D-A","A-E","Am-Em"],SEVENS=["E7-B7","A7-D7","G7-C","D7-G"];
+const PTIP={"G-C":"Use the 2-3-4 G and slide to C","E7-B7":"Keep finger 2 planted on the A string"};
+let G=null,gTick=null,gWl=null,gPh="ready",gLeft=0,gEnd=0,gClean=1;
+try{const g=JSON.parse(localStorage.getItem("pr_guided")||"null");if(g&&g.date===today()&&Array.isArray(g.plan))G=g}catch(e){}
+const gSave=()=>{try{localStorage.setItem("pr_guided",JSON.stringify(G))}catch(e){}};
+function weakest(){
+  const pool=CORE.concat(SEVENS.filter(p=>omc.some(x=>x.pair===p)));
+  const gap=p=>{const l=latestOMC(p);return l==null?.5:(TARGET[p]-l)/TARGET[p]};
+  return pool.slice().sort((a,b)=>gap(b)-gap(a));
+}
+function gPlan(){
+  const d=dayN(),s=song(P.song),T=songTempo(s.id),bpm=Math.min(T.next,80),sorted=weakest(),w=sorted[0],others=sorted.slice(1);
+  const n=P.time===15?5:P.time===30?7:10,pairs=[w];
+  for(let i=0;i<n-2;i++)pairs.push(others[i%others.length]);pairs.push(w);
+  const plan=pairs.map((p,i)=>({k:"omc",b:"One Minute Changes",pair:p,extra:i===pairs.length-1}));
+  const boomDay=d%2===1,pt=boomDay?(d%4===1?"boom4":"boom3"):(pat(P.pat).hide?"faithful":P.pat),chords=s.ch.join(" ");
+  if(P.time>=30)plan.push({k:"block",b:boomDay?"Boom-chicka":"Strumming",t:pat(pt).name,m:P.time===30?8:10,pat:pt,bpm:65,items:["Muted strings first, about 2 minutes","Then on "+chords,boomDay?"Bass note clean, strum light":"Hand never stops: pendulum"]});
+  if(P.time===45)plan.push({k:"block",b:"Song work",t:s.t,m:20,pat:s.pat,bpm,song:s.id,items:[T.last&&T.last.broke?`Loop what broke last time (${T.last.broke}), slow, 2 minutes`:"Loop the hardest change, slow, 2 minutes",`Sections at ${bpm} bpm. +5 only after two clean loops`,"Hum the melody on one pass"]});
+  plan.push({k:"run",b:"Full play-through",t:s.t,m:P.time===15?10:P.time===30?15:8,pat:s.pat,bpm,song:s.id});
+  if(P.f)plan.push({k:"block",b:"F side quest",t:"F barre",m:5,pat:"",bpm:60,items:["Middle, ring, pinky first","Add the barre last, then strum once","In songs: Fmaj7 or mini F"]});
+  return plan;
+}
+function gToday(){
+  if(!$("gInfo"))return;
+  const busy=G&&G.date===today()&&G.i<G.plan.length,fin=G&&G.date===today()&&G.i>=G.plan.length;
+  const w=weakest()[0],s=song(P.song);
+  $("gInfo").textContent=busy?`In progress: step ${G.i+1} of ${G.plan.length}.`:fin?`Done today ✓ Come back tomorrow, or go again.`:`${P.time} min on the ${P.guitar}. Changes start and end on ${w}, then ${s.t}. Change time, guitar, or song below.`;
+  $("gGo").textContent=busy?"Resume":fin?"Go again":"Start";
+  $("gNew").hidden=!busy;
+}
+function gStopT(){clearInterval(gTick);gTick=null}
+function gSetStep(){gStopT();gPh="ready";const st=G.plan[G.i];if(!st)return;gLeft=st.k==="omc"?60:st.m*60;gClean=1;if(st.k!=="omc"){if(st.pat)P.pat=st.pat;if(mOn)mStop();setBpm(st.bpm);renderStrum()}else if(mOn)mStop()}
+async function gOpen(){initAudio();try{gWl=await navigator.wakeLock.request("screen")}catch(e){}$("g").classList.add("on");document.body.style.overflow="hidden";gSetStep();gRender()}
+function gClose(){gStopT();if(mOn)mStop();try{gWl&&gWl.release()}catch(e){}gWl=null;$("g").classList.remove("on");document.body.style.overflow="";gSave();renderToday()}
+function gNext(){G.i++;gSave();gSetStep();gRender();$("g").scrollTo(0,0)}
+function gMet(st){return `<div class="gmet"><button data-a="m-">−5</button><div><b id="gBpm">${bpm}</b><small>bpm</small></div><button data-a="m+">+5</button><button class="play" data-a="mp" aria-label="Metronome">${mOn?"■":"▶"}</button></div>`}
+function gChart(id){const s=song(id);if(!s.sec.length)return "";return `<div class="gchart">${s.ch.length?`<div class="cs">${s.ch.map(c=>`<b>${esc(c)}</b>`).join("")}</div>`:""}${s.sec.map(([a,b])=>`<p><b>${esc(a)}</b>${esc(b)}</p>`).join("")}</div>`}
+function gRender(){
+  const st=G.plan[G.i];if(!st){gSummary();return}
+  $("gStep").textContent=`Step ${G.i+1} of ${G.plan.length} · ${st.b}`;$("gBar").style.width=(G.i/G.plan.length*100).toFixed(1)+"%";
+  let h="";
+  if(st.k==="omc"){
+    const l=latestOMC(st.pair),t=TARGET[st.pair]||30;
+    $("gT").textContent=st.pair+(st.extra?" again":"");
+    h=`<p class="note">${PTIP[st.pair]?esc(PTIP[st.pair])+". ":""}Target ${t}${l!=null?` · last time ${l}`:""}. Count clean changes in your head.${st.extra?" Extra round on your weakest pair.":""}</p>
+    <button class="pad" data-a="og"><span id="gClk">${mmss(gLeft)}</span><small id="gHint" style="display:block;font:600 16px Inter;color:#c9bfb2">${gPh==="go"?"Go! Tap to cancel":gPh==="count"?"Time":"Tap to start the minute"}</small></button>`;
+    if(gPh==="count")h+=`<div class="savebox on"><p class="lbl" style="margin-top:0">How many clean changes?</p><div class="row" style="flex-wrap:nowrap"><button class="btn ghost" data-a="c-" style="flex:none;width:56px;font-size:24px" aria-label="Minus one">−</button><input id="gNum" type="number" inputmode="numeric" min="0" max="200" value="${l??""}" style="font:800 32px Archivo,sans-serif;text-align:center"><button class="btn ghost" data-a="c+" style="flex:none;width:56px;font-size:24px" aria-label="Plus one">+</button></div><button class="btn gdone" data-a="os">Save and next</button><button class="btn ghost sm" data-a="or" style="margin-top:8px">Redo the minute</button></div>`;
+    else h+=`<button class="btn ghost sm" data-a="oc" style="margin-top:10px">Already counted? Enter the number</button> <button class="btn ghost sm" data-a="nx" style="margin-top:10px">Skip</button>`;
+  }else{
+    $("gT").textContent=st.t;
+    h=`<ul>${(st.items||(st.k==="run"?["Start to finish. Missed chord: keep strumming, rejoin on the next one",G.guitar==="FS800"?"FS800 run: this one counts toward placement":"Do this run on the FS800 when you can","Go again if there's time. Log your best run"]:[])).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+    if(st.pat)h+=`<div class="pat" id="gGrid">${patHTML(pat(st.pat))}</div>`+gMet(st);
+    if(st.song)h+=gChart(st.song);
+    h+=`<div class="gclk" id="gClk">${mmss(gLeft)}</div><div class="row" style="justify-content:center"><button class="btn ${gPh==="go"?"ghost":""}" data-a="tg">${gPh==="go"?"Pause":gPh==="ready"?"Start timer":gLeft>0?"Resume":"Time's up"}</button></div>`;
+    if(st.k==="run")h+=`<div class="savebox on" style="margin-top:14px"><p class="lbl" style="margin-top:0">Best run</p><div class="chips"><button class="chip" data-a="cl1" aria-pressed="${gClean===1}">No stops</button><button class="chip" data-a="cl0" aria-pressed="${gClean===0}">Stopped</button></div><div class="grid2"><div><p class="lbl">BPM</p><input id="gB" type="number" inputmode="numeric" value="${st.bpm}"></div><div><p class="lbl">What broke</p><input id="gW" placeholder="one thing"></div></div><button class="btn gdone" data-a="rs">Save and finish</button></div>`;
+    else h+=`<button class="btn gdone" data-a="nx">Done, next</button>`;
+  }
+  h+=`<p class="stop">Stop on sharp pain, tingling, numbness, or wrist/thumb pain.</p>`;
+  $("gBody").innerHTML=h;
+}
+function gTimer(sec,onEnd){gStopT();gEnd=Date.now()+sec*1000;gTick=setInterval(()=>{const l=Math.max(0,Math.round((gEnd-Date.now())/1000));if(l!==gLeft){gLeft=l;const c=$("gClk");if(c)c.textContent=mmss(l);if(l<=3&&l>0)beep(520,80)}if(l<=0){gStopT();beep(880,600);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}onEnd()}},200)}
+function gSummary(){
+  gStopT();if(mOn)mStop();
+  $("gStep").textContent="Session done";$("gBar").style.width="100%";$("gT").textContent="Nice work, Yayo";
+  const r=G.res,o=r.omc.map(x=>{const t=TARGET[x.pair]||30,d=x.prev==null?"":` (${x.count-x.prev>=0?"+":""}${x.count-x.prev})`;return `<li class="${x.count>=t?"hit":""}">${esc(x.pair)}: <b>${x.count}</b>${d}${x.count>=t?" ✓ target":""}</li>`}).join("");
+  const run=r.run?`<li>${esc(song(r.run.song).t)} at ${r.run.bpm} bpm, ${r.run.clean?"no stops":"stopped"}${r.run.broke?`. Broke: ${esc(r.run.broke)}`:""}</li>`:"<li>No full run logged</li>";
+  $("gBody").innerHTML=`<div class="gsum"><p class="lbl">Changes</p><ul>${o||"<li>None logged</li>"}</ul><p class="lbl">Full run</p><ul>${run}</ul><p class="lbl">Next time</p><ul><li>${esc(nextFix())}</li><li>Weakest pair: ${esc(weakest()[0])}</li></ul></div><button class="btn gdone" data-a="cp">Copy for Claude</button><button class="btn ghost gdone" data-a="cx">Close</button>`;
+}
+function gText(){const r=G.res;return `Guided session ${G.date} · ${G.guitar} · ${G.time} min\nChanges: ${r.omc.map(x=>`${x.pair} ${x.count}${x.prev!=null?` (was ${x.prev})`:""}`).join(", ")||"none"}\nRun: ${r.run?`${song(r.run.song).t} @${r.run.bpm} ${r.run.clean?"no stops":"stopped"}${r.run.broke?`, broke: ${r.run.broke}`:""}`:"none"}`}
+async function gSaveOMC(rec){omc.push(rec);renderAll();if(db){try{const {id:_,...d}=rec;await db.collection("omc").doc(rec.id).set(d)}catch(e){toast("Couldn't save. Check connection.")}}else localSave()}
+async function gSaveRun(rec){sessions.push(rec);renderAll();if(db){try{await db.collection("sessions").doc(rec.id).set(rec)}catch(e){toast("Couldn't save to your log. Check connection.")}}else localSave()}
+const gid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+$("gGo").addEventListener("click",()=>{if(!(G&&G.date===today()&&G.i<G.plan.length)){G={date:today(),ts:Date.now(),guitar:P.guitar,time:P.time,plan:gPlan(),i:0,res:{omc:[],run:null}};gSave()}beep(660,120);gOpen()});
+$("gNew").addEventListener("click",()=>{G=null;try{localStorage.removeItem("pr_guided")}catch(e){}gToday()});
+$("gX").addEventListener("click",gClose);
+$("gBody").addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,st=G.plan[G.i];initAudio();
+  if(a==="og"){if(gPh==="go"){gStopT();gPh="ready";gLeft=60;gRender();return}if(gPh==="count")return;gPh="go";gLeft=60;beep(660,150);gRender();gTimer(60,()=>{gPh="count";gRender();setTimeout(()=>{try{$("gNum").focus();$("gNum").select()}catch(x){}},50)})}
+  else if(a==="oc"){gStopT();gPh="count";gRender()}
+  else if(a==="or"){gPh="ready";gLeft=60;gRender()}
+  else if(a==="c-"||a==="c+"){const n=$("gNum"),v=parseInt(n.value,10)||0;n.value=Math.max(0,v+(a==="c+"?1:-1))}
+  else if(a==="os"){const n=$("gNum");if(n.value===""){toast("Type your count first");return}const c=Math.max(0,Math.min(200,parseInt(n.value,10)||0)),prev=latestOMC(st.pair);
+    const rec={id:gid("e"),date:today(),ts:Date.now(),pair:st.pair,count:c,guitar:G.guitar};G.res.omc.push({pair:st.pair,count:c,prev});await gSaveOMC(rec);toast(`Saved ${st.pair}: ${c}`);gNext()}
+  else if(a==="nx")gNext();
+  else if(a==="tg"){if(gPh==="go"){gStopT();gPh="paused";gRender();return}if(gLeft<=0)return;gPh="go";gRender();gTimer(gLeft,()=>{gPh="up";gRender()})}
+  else if(a==="m-"||a==="m+"){setBpm(bpm+(a==="m+"?5:-5));st.bpm=bpm;$("gBpm").textContent=bpm;const i=$("gB");if(i)i.value=bpm}
+  else if(a==="mp"){mOn?mStop():mStart();b.textContent=mOn?"■":"▶"}
+  else if(a==="cl1"||a==="cl0"){gClean=a==="cl1"?1:0;b.parentElement.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b))}
+  else if(a==="rs"){const bp=Math.max(0,Math.min(200,parseInt($("gB").value,10)||0)),rec={id:gid("s"),date:today(),ts:Date.now(),guitar:G.guitar,min:G.time,song:st.song,bpm:bp,clean:gClean,broke:$("gW").value.trim().slice(0,140)};
+    G.res.run=rec;await gSaveRun(rec);gNext()}
+  else if(a==="cp"){try{await navigator.clipboard.writeText(gText());toast("Copied. Paste it in the chat.")}catch(x){toast("Copy blocked here.")}}
+  else if(a==="cx")gClose();
+});
 
 /* ---------- routing ---------- */
 const VIEWS=["today","changes","metro","strum","songs","blues","ready","log"];
