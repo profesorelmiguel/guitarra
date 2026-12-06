@@ -713,7 +713,7 @@ G|---------------1-2-3-4-----------|
 D|-----------1-2-3-4---------------|
 A|-------1-2-3-4-------------------|
 E|-1-2-3-4-------------------------|`;
-  const plan=[{k:"block",b:"Warm-up",t:"Hands and 1-2-3-4",m:L===15?1:L===30?2:3,pat:"click4",bpm:60,tab:WU,items:["30 seconds: open and close both hands, gentle wrist circles","1-2-3-4: one finger per fret, one note per click, low E to high e","Fingertips close to the frets, thumb relaxed behind the neck"]},{k:"block",b:"Riff",t:RIFFS[rid].t,m:L===15?2:L===30?4:5,pat:"click4",bpm:60,riff:rid,items:["Slow and clean at 60. Speed comes later","Loop it until the timer ends"]}];
+  const plan=[{k:"block",b:"Warm-up",t:"Hands and 1-2-3-4",m:L===15?1:L===30?2:3,pat:"click4",bpm:60,tab:WU,items:["30 seconds: open and close both hands, gentle wrist circles","1-2-3-4: one finger per fret, one note per click, low E to high e","Fingertips close to the frets, thumb relaxed behind the neck"]},{k:"block",b:"Riff",t:`${song(rid).t}: ${RIFFS[rid].t}`,m:L===15?2:L===30?4:5,pat:"click4",bpm:60,riff:rid,items:["Slow and clean at 60. Speed comes later","Loop it until the timer ends"]}];
   pairs.forEach((p,i)=>plan.push({k:"omc",b:"One Minute Changes",pair:p,extra:i===pairs.length-1}));
   if(L===45)plan.push({k:"block",b:"Song work",t:s.t,m:15,pat:s.pat,bpm,song:s.id,items:[T.last&&T.last.broke?`Loop what broke last time (${T.last.broke}), slow, 2 minutes`:"Loop the hardest change, slow, 2 minutes",`Sections at ${bpm} bpm. +5 only after two clean loops`,"Hum the melody on one pass"]});
   plan.push({k:"run",b:"Full play-through",t:s.t,m:L===15?6:L===30?12:8,pat:s.pat,bpm,song:s.id});
@@ -753,7 +753,7 @@ function gRender(){
     h=`<ul>${(st.items||(st.k==="run"?["Start to finish. Missed chord: keep strumming, rejoin on the next one",G.guitar==="FS800"?"FS800 run: this one counts toward placement":"Do this run on the FS800 when you can","Go again if there's time. Log your best run"]:[])).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
     if(st.pat)h+=`<div class="pat" id="gGrid">${patHTML(pat(st.pat))}</div>`+gMet(st);
     if(st.tab)h+=`<pre>${esc(st.tab)}</pre>`;
-    if(st.riff){const R=RIFFS[st.riff];h+=`${R.tab?`<pre>${esc(R.tab)}</pre>`:""}<p class="note">${esc(R.d)} Source: ${esc(R.src)}.</p>`}
+    if(st.riff){const R=RIFFS[st.riff];h+=`<p class="note" style="margin-top:0">${esc(song(st.riff).a)}</p>${R.tab?`<pre>${esc(R.tab)}</pre>`:""}<p class="note">${esc(R.d)} Source: ${esc(R.src)}.</p>`}
     if(st.song)h+=gChart(st.song);
     h+=`<div class="gclk" id="gClk">${mmss(gLeft)}</div><div class="row" style="justify-content:center"><button class="btn ${gPh==="go"?"ghost":""}" data-a="tg">${gPh==="go"?"Pause":gPh==="ready"?"Start timer":gLeft>0?"Resume":"Time's up"}</button></div>`;
     if(st.k==="run")h+=`<div class="savebox on" style="margin-top:14px"><p class="lbl" style="margin-top:0">Best run</p><div class="chips"><button class="chip" data-a="cl1" aria-pressed="${gClean===1}">No stops</button><button class="chip" data-a="cl0" aria-pressed="${gClean===0}">Stopped</button></div><div class="grid2"><div><p class="lbl">BPM</p><input id="gB" type="number" inputmode="numeric" value="${st.bpm}"></div><div><p class="lbl">What broke</p><input id="gW" placeholder="one thing"></div></div><button class="btn gdone" data-a="rs">Save and next</button></div>`;
@@ -909,6 +909,7 @@ Object.assign(D,{"LaCuerda (UG agrees)":"LaCuerda (UG coincide)","UkuTabs chord 
 const t=x=>D[x]??x;
 const N=(n,a,b)=>+n===1?a:b;
 const R=[
+[/^(.+): (Intro riff.*|Main riff.*|Shuffle riff.*|Fills.*|Phrase-end walk-up)$/,(m,a,b)=>`${tr1(a)}: ${tr1(b)}`],
 [/^(\d+) new entries from Claude$/,(m,a)=>`${a} entradas nuevas de Claude`],
 [/^target (\d+)$/,(m,a)=>`meta ${a}`],
 [/^(.+) Fuente: (.+)$/,(m,a,b)=>`${a} Fuente: ${b.replace(" and LaCuerda agree"," y LaCuerda coinciden")}`],
