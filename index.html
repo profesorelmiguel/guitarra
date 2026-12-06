@@ -268,7 +268,7 @@ ol.steps{padding-left:22px;margin:8px 0}ol.steps li{margin:8px 0}
 <section class="view" id="v-log">
 <h2>Log a session</h2>
 <div class="grid2">
-  <div><p class="lbl">Guitar</p><select id="lG"><option value="FS800">FS800</option><option value="Telecaster">Telecaster</option><option value="Borrowed acoustic">Borrowed acoustic</option></select></div>
+  <div><p class="lbl">Guitar</p><select id="lG"><option value="FS800">FS800</option><option value="Telecaster">Telecaster</option></select></div>
   <div><p class="lbl">Minutes</p><input id="lM" type="number" inputmode="numeric" value="45"></div>
   <div><p class="lbl">Song run</p><select id="lS"></select></div>
   <div><p class="lbl">BPM</p><input id="lB" type="number" inputmode="numeric" value="65"></div>
@@ -369,6 +369,7 @@ const READY=[
 let db=null,sessions=[],state={ready:{},blues:{},sevens:{}};let pOn=false;
 let P={time:45,guitar:"FS800",song:"beg",fix:"G-C",f:false,pat:"faithful",key:"E",qc:false,clean:1};
 try{Object.assign(P,JSON.parse(localStorage.getItem("pr_prefs")||"{}"))}catch(e){}
+if(P.guitar!=="Telecaster")P.guitar="FS800";
 const saveP=()=>{try{localStorage.setItem("pr_prefs",JSON.stringify(P))}catch(e){}};
 const toast=m=>{$("toast").textContent=m;$("toast").classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").classList.remove("on"),3500)};
 const song=id=>SONGS.find(s=>s.id===id)||SONGS[1];
@@ -404,11 +405,11 @@ function build(){
   else blocks=[B.omc(10),B.strum(10),B.song(20),B.run(8)];
   if(P.f)blocks.push(B.f(5));
   $("tNote").textContent=P.time===30?"Your plan only has 15 and 45 min, so 30 is a suggested split: changes 7, strumming 8, full song 15.":"";
-  $("gNote").textContent=P.guitar==="FS800"?"FS800 day: strength and calluses. B7 and F feel harder here, that's the point.":P.guitar==="Telecaster"?"Tele day: speed and clean changes. Headphones fine.":"Borrowed guitar: shorter is fine, same drills.";
+  $("gNote").textContent=P.guitar==="FS800"?"FS800 day: strength and calluses. B7 and F feel harder here, that's the point.":P.guitar==="Telecaster"?"Tele day: speed and clean changes. Headphones fine.":"";
 }
 function renderToday(){
   $("tChips").innerHTML=[15,30,45].map(t=>`<button class="chip" data-t="${t}" aria-pressed="${P.time===t}">${t} min</button>`).join("");
-  $("gChips").innerHTML=["FS800","Telecaster","Borrowed acoustic"].map(g=>`<button class="chip" data-g="${g}" aria-pressed="${P.guitar===g}">${g}</button>`).join("");
+  $("gChips").innerHTML=["FS800","Telecaster"].map(g=>`<button class="chip" data-g="${g}" aria-pressed="${P.guitar===g}">${g}</button>`).join("");
   $("fBtn").setAttribute("aria-pressed",P.f);
   build();
   $("blocks").innerHTML=blocks.map((b,i)=>`<div class="blk ${done[i]?"done":""} ${i===cur&&tick?"cur":""}"><button class="tick" data-i="${i}" aria-label="Mark done">${done[i]?"✓":i+1}</button><div><h3>${esc(b.t)}</h3><ul>${b.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${b.pat?`<button class="btn ghost sm" data-load="${b.pat}" style="margin-top:6px">Load pattern</button>`:""}</div><span class="min">${b.m} min</span></div>`).join("");
@@ -630,7 +631,7 @@ function spark(vals,tgt){if(vals.length<2)return "";const mx=Math.max(tgt,...val
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="${W}" y1="${ty}" y2="${ty}" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><polyline points="${pts}" fill="none" stroke="var(--gold2)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`}
 function renderOMC(){
   $("cPairs").innerHTML=allPairs().map(([p])=>`<button class="chip" data-p="${esc(p)}" aria-pressed="${p===cPair}">${esc(p)}</button>`).join("");
-  $("cG").innerHTML=["FS800","Telecaster","Borrowed acoustic"].map(g=>`<button class="chip" data-g="${g}" aria-pressed="${g===cG}">${g}</button>`).join("");
+  $("cG").innerHTML=["FS800","Telecaster"].map(g=>`<button class="chip" data-g="${g}" aria-pressed="${g===cG}">${g}</button>`).join("");
   const s=omc.slice().sort((a,b)=>a.ts-b.ts);let hits=0;
   $("cMeters").innerHTML=allPairs().map(([p,t])=>{const e=s.filter(x=>x.pair===p);
     if(!e.length)return `<div class="card"><div class="pl"><h3>${esc(p)}</h3><span class="note">target ${t}</span></div><p class="note">No minutes yet.</p></div>`;
@@ -811,7 +812,7 @@ function renderAll(){renderSevens();renderToday();renderOMC();renderStrum();rend
 const opts=SONGS.filter(s=>s.ch.length).map(s=>`<option value="${s.id}">${esc(s.t)}</option>`).join("");
 $("songSel").innerHTML=opts;$("lS").innerHTML=opts;$("songSel").value=P.song;$("lS").value=P.song;
 $("fixSel").innerHTML=PAIRS.map(p=>`<option>${p}</option>`).join("");$("fixSel").value=P.fix;
-$("lG").value=P.guitar==="Telecaster"?"Telecaster":P.guitar==="FS800"?"FS800":"Borrowed acoustic";$("lM").value=P.time;
+$("lG").value=P.guitar==="Telecaster"?"Telecaster":"FS800";$("lM").value=P.time;
 document.querySelectorAll("#lC .chip").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.c===P.clean));
 setBpm(Math.min(songTempo(P.song).next,80));route();renderAll();fillBpm();
 
